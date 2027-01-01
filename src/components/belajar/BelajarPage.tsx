@@ -17,6 +17,7 @@ import {
   type MapSymbolItem,
 } from '../../data/belajarData';
 import pandoImg from '../../assets/pando.png';
+import petaIndonesiaImg from '../../assets/peta-indonesia.jpg';
 
 interface BelajarPageProps {
   onBackHome: () => void;
@@ -97,11 +98,11 @@ const TOPIC_CARDS: {
   },
 ];
 
-const SYMBOL_CAPSULE_STYLES = [
-  'bg-[#FFE0D6] border-white',
-  'bg-white border-[#E5EEF5]',
-  'bg-[#C4E3FF] border-white',
-  'bg-[#E3F558] border-white',
+const SYMBOL_CARD_STYLES = [
+  'bg-[#FFF6F2] border-[#F7D7C8]',
+  'bg-[#F2F9FF] border-[#CBE6FA]',
+  'bg-[#FFFBEB] border-[#F5E0A3]',
+  'bg-[#F3FBF6] border-[#C9EED8]',
 ];
 
 const KEBERAGAMAN_ITEMS = [
@@ -306,139 +307,104 @@ export function BelajarPage({ onBackHome, onGoExplore }: BelajarPageProps) {
           >
             {activeTab === 'peta' && (
               <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-                {/* Left: Interactive Visual Mini-Map showing Symbols in action */}
+                {/* Left: Clean Real Indonesia Map with Highlighted Symbol Marker */}
                 <div className="lg:col-span-5">
-                  <div className="relative overflow-hidden rounded-[28px] border-4 border-white bg-gradient-to-b from-[#BCE7FF] to-[#8FD3FA] p-4 shadow-md">
-                    <div className="mb-2 inline-block rounded-full bg-white/90 px-3 py-1 text-[11px] font-extrabold text-[#16679A]">
-                      Contoh Peta Mini
+                  <div className="relative overflow-hidden rounded-[24px] border-3 border-[#E7DAC3] bg-[#2E86C1] p-3 shadow-md">
+                    <div className="relative overflow-hidden rounded-[18px]">
+                      <img
+                        src={petaIndonesiaImg}
+                        alt="Contoh letak simbol pada peta Indonesia"
+                        className="block h-auto w-full object-cover"
+                      />
+
+                      {/* Highlighted Real Example Marker on the Map */}
+                      <motion.div
+                        key={selectedSymbol.id}
+                        initial={{ opacity: 0, scale: 0.7, y: 8 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                        style={{
+                          left:
+                            selectedSymbol.id === 'gunung'
+                              ? '38%'
+                              : selectedSymbol.id === 'sungai'
+                                ? '39%'
+                                : selectedSymbol.id === 'ibukota'
+                                  ? '30%'
+                                  : '44%',
+                          top:
+                            selectedSymbol.id === 'gunung'
+                              ? '80%'
+                              : selectedSymbol.id === 'sungai'
+                                ? '44%'
+                                : selectedSymbol.id === 'ibukota'
+                                  ? '77%'
+                                  : '48%',
+                        }}
+                        className="absolute z-20 -translate-x-1/2 -translate-y-full"
+                      >
+                        <div className="whitespace-nowrap rounded-full border-2 border-white bg-[#24201C] px-3 py-1 text-[11px] font-extrabold text-white shadow-lg">
+                          {selectedSymbol.id === 'gunung' && 'Gunung Bromo ▲'}
+                          {selectedSymbol.id === 'sungai' && 'Sungai Kapuas 〰'}
+                          {selectedSymbol.id === 'ibukota' && 'Jakarta ★'}
+                          {selectedSymbol.id === 'hutan' && 'Hutan Kalimantan'}
+                        </div>
+                      </motion.div>
                     </div>
-                    <svg viewBox="0 0 320 220" className="h-auto w-full">
-                      {/* Green Island Base */}
-                      <path
-                        d="M32 130 C 45 65, 130 40, 210 58 C 285 75, 295 145, 250 180 C 190 205, 65 195, 32 130 Z"
-                        fill={
-                          selectedSymbol.id === 'hutan' ? '#4BE08D' : '#6ED163'
-                        }
-                        stroke="#FFFFFF"
-                        strokeWidth="5"
-                      />
-                      {/* Winding River */}
-                      <path
-                        d="M110 78 C 125 110, 95 135, 130 165 C 145 178, 160 188, 175 196"
-                        stroke={
-                          selectedSymbol.id === 'sungai' ? '#0077CC' : '#3AB4F2'
-                        }
-                        strokeWidth={selectedSymbol.id === 'sungai' ? '12' : '8'}
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                      {/* Mountain Triangle */}
-                      <g
-                        transform={
-                          selectedSymbol.id === 'gunung'
-                            ? 'translate(75, 62) scale(1.18)'
-                            : 'translate(80, 68)'
-                        }
-                      >
-                        <path
-                          d="M0 44 L24 4 L48 44 Z"
-                          fill={
-                            selectedSymbol.id === 'gunung' ? '#FF5E3A' : '#FF7B47'
-                          }
-                          stroke="#FFFFFF"
-                          strokeWidth="3"
-                        />
-                        <path d="M16 18 L24 4 L32 18 Z" fill="#FFE047" />
-                      </g>
-                      {/* Capital City Dot */}
-                      <g
-                        transform={
-                          selectedSymbol.id === 'ibukota'
-                            ? 'translate(205, 122) scale(1.25)'
-                            : 'translate(205, 122)'
-                        }
-                      >
-                        <circle
-                          cx="0"
-                          cy="0"
-                          r="15"
-                          fill="#FFD53D"
-                          stroke="#FFFFFF"
-                          strokeWidth="3"
-                        />
-                        <circle cx="0" cy="0" r="6" fill="#FF4B3E" />
-                      </g>
-                    </svg>
-                    <p className="mt-2 text-center text-xs font-extrabold text-[#154A6E]">
-                      Klik simbol di samping untuk menyorot bagian di peta!
+                    <p className="mt-2.5 text-center text-xs font-bold text-white/95">
+                      Contoh letak simbol pada peta Indonesia
                     </p>
                   </div>
                 </div>
 
-                {/* Right: Clickable Symbol Cards + Explanation */}
+                {/* Right: Clean 2x2 Rounded-2xl Symbol Cards + Explanation */}
                 <div className="lg:col-span-7">
                   <h2 className="font-display text-2xl font-bold text-[#24201C]">
                     Mengenal Simbol pada Peta
                   </h2>
-                  <p className="mt-1.5 text-sm font-semibold text-[#5C5349]">
+                  <p className="mt-1 text-sm font-semibold text-[#5C5349]">
                     Simbol peta adalah tanda kecil yang mewakili keadaan nyata di
-                    bumi.
+                    bumi. Klik simbol di bawah untuk melihat contohnya:
                   </p>
 
-                  <div className="relative mt-5 rounded-[28px] bg-[#EAF4FC] p-4 sm:p-5">
-                    {/* Floating little clay spheres & ring like reference */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-4 left-[48%] hidden h-5 w-5 rounded-full border-4 border-[#B7D7F5] sm:block"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-5 left-[24%] hidden h-4 w-4 rounded-full bg-[#A8D638] shadow-sm sm:block"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-[25%] bottom-6 hidden h-4 w-4 rounded-full bg-[#6BB2F5] shadow-sm sm:block"
-                    />
-
-                    <div className="relative z-10 grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-                      {MAP_SYMBOLS.map((sym, idx) => {
-                        const active = selectedSymbol.id === sym.id;
-                        const capsuleColor =
-                          SYMBOL_CAPSULE_STYLES[idx % SYMBOL_CAPSULE_STYLES.length];
-                        return (
-                          <motion.button
-                            key={sym.id}
-                            type="button"
-                            whileHover={{ y: -6, scale: 1.03 }}
-                            whileTap={{ scale: 0.96 }}
-                            onClick={() => setSelectedSymbol(sym)}
-                            className={`flex cursor-pointer flex-col items-center justify-between rounded-full border-4 px-3 py-6 text-center shadow-[0_12px_22px_rgba(32,90,130,0.12)] transition-all ${capsuleColor} ${
-                              active
-                                ? 'ring-4 ring-[#FF6B2C] ring-offset-2 ring-offset-[#EAF4FC]'
-                                : ''
-                            }`}
+                  <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {MAP_SYMBOLS.map((sym, idx) => {
+                      const active = selectedSymbol.id === sym.id;
+                      const cardStyle =
+                        SYMBOL_CARD_STYLES[idx % SYMBOL_CARD_STYLES.length];
+                      return (
+                        <motion.button
+                          key={sym.id}
+                          type="button"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setSelectedSymbol(sym)}
+                          className={`flex cursor-pointer items-center gap-3.5 rounded-2xl border-2 p-3.5 text-left transition-all ${cardStyle} ${
+                            active
+                              ? 'border-[#FF6B2C] shadow-md'
+                              : 'opacity-90 hover:opacity-100'
+                          }`}
+                        >
+                          <div
+                            className={`clay-icon-squircle flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${sym.color}`}
                           >
-                            <div
-                              className={`clay-icon-squircle mb-3 flex h-14 w-14 items-center justify-center rounded-full ${sym.color}`}
-                            >
-                              <SymbolClayGraphic id={sym.id} />
-                            </div>
-                            <div>
-                              <p className="font-display text-sm font-bold leading-tight text-[#24201C]">
-                                {sym.name}
-                              </p>
-                              <p className="mt-1 text-[10px] font-extrabold text-[#5C5349]">
-                                {sym.category}
-                              </p>
-                            </div>
-                          </motion.button>
-                        );
-                      })}
-                    </div>
+                            <SymbolClayGraphic id={sym.id} />
+                          </div>
+                          <div>
+                            <p className="text-sm font-extrabold text-[#24201C]">
+                              {sym.name}
+                            </p>
+                            <p className="mt-0.5 text-xs font-bold text-[#62584D]">
+                              {sym.category}
+                            </p>
+                          </div>
+                        </motion.button>
+                      );
+                    })}
                   </div>
 
-                  <div className="mt-4 rounded-[22px] border-2 border-[#FFE69A] bg-[#FFFBEB] p-4">
-                    <p className="font-display text-base font-bold text-[#24201C]">
+                  <div className="mt-4 rounded-2xl border-2 border-[#EFE6D5] bg-[#FAF6ED] p-4">
+                    <p className="text-sm font-extrabold text-[#24201C]">
                       {selectedSymbol.name}
                     </p>
                     <p className="mt-1 text-sm font-semibold text-[#5C5349]">
