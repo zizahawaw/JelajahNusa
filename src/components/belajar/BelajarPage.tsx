@@ -104,6 +104,45 @@ const SYMBOL_CAPSULE_STYLES = [
   'bg-[#E3F558] border-white',
 ];
 
+const KEBERAGAMAN_ITEMS = [
+  {
+    id: 'rumah-adat',
+    badge: 'Rumah Adat',
+    title: 'Rumah Adat Beragam',
+    description:
+      'Setiap daerah punya bentuk rumah unik yang menyesuaikan alamnya, seperti Rumah Gadang di Sumatra Barat dan Honai di Papua.',
+    examples: ['Rumah Gadang', 'Rumah Joglo', 'Rumah Honai'],
+    image: '/images/pengetahuan/sumatra_budaya.jpg',
+    alt: 'Rumah Gadang Sumatra Barat',
+    pillBg: 'bg-[#FFE0D6] border-white',
+    badgeBg: 'bg-[#FFF0EB] text-[#C84B0E]',
+  },
+  {
+    id: 'karya-budaya',
+    badge: 'Karya Budaya',
+    title: 'Karya & Pakaian Daerah',
+    description:
+      'Batik, Ulos, dan Tenun Ikat adalah warisan seni indah buatan masyarakat Indonesia yang patut kita jaga dan banggakan.',
+    examples: ['Kain Batik', 'Kain Ulos', 'Tenun Ikat'],
+    image: '/images/pengetahuan/jawa_masyarakat.jpg',
+    alt: 'Kain Batik Indonesia',
+    pillBg: 'bg-[#DCF7E6] border-white',
+    badgeBg: 'bg-[#E6FAEE] text-[#15844E]',
+  },
+  {
+    id: 'gotong-royong',
+    badge: 'Kebersamaan',
+    title: 'Hidup Rukun & Gotong Royong',
+    description:
+      'Masyarakat Indonesia bekerja sama dan saling menghormati sesuai keadaan alam tempat tinggalnya, seperti di Pasar Terapung.',
+    examples: ['Pasar Terapung', 'Irigasi Subak', 'Pela Gandong'],
+    image: '/images/pengetahuan/kalimantan_masyarakat.jpg',
+    alt: 'Pasar Terapung Kalimantan',
+    pillBg: 'bg-[#C4E3FF] border-white',
+    badgeBg: 'bg-[#EAF5FF] text-[#16679A]',
+  },
+];
+
 export function BelajarPage({ onBackHome, onGoExplore }: BelajarPageProps) {
   const [activeTab, setActiveTab] = useState<BelajarTab>('peta');
   const [selectedSymbol, setSelectedSymbol] = useState<MapSymbolItem>(
@@ -111,6 +150,9 @@ export function BelajarPage({ onBackHome, onGoExplore }: BelajarPageProps) {
   );
   const [selectedDir, setSelectedDir] = useState<CompassDirection>(
     COMPASS_DIRECTIONS[0]
+  );
+  const [selectedDiversity, setSelectedDiversity] = useState(
+    KEBERAGAMAN_ITEMS[0]
   );
 
   // Quick practice state
@@ -484,75 +526,112 @@ export function BelajarPage({ onBackHome, onGoExplore }: BelajarPageProps) {
             )}
 
             {activeTab === 'keberagaman' && (
-              <div>
-                <h2 className="font-display text-2xl font-bold text-[#24201C]">
-                  Bhinneka Tunggal Ika: Berbeda-beda Tetapi Tetap Satu!
-                </h2>
-                <p className="mt-1.5 max-w-3xl text-sm font-semibold leading-relaxed text-[#5C5349] sm:text-base">
-                  Indonesia kaya akan rumah adat, karya seni daerah, dan tradisi
-                  gotong royong. Yuk, kenali bersama!
-                </p>
-
-                <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-3">
-                  <div className="clay-card overflow-hidden rounded-[26px] border-3 border-[#F5DDD3] bg-[#FFF9F6]">
-                    <img
-                      src="/images/pengetahuan/sumatra_budaya.jpg"
-                      alt="Rumah Gadang Sumatra Barat"
-                      className="h-44 w-full object-cover"
-                    />
-                    <div className="p-4">
-                      <span className="rounded-full bg-[#FFE8DF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#C84B0E]">
-                        Rumah Adat
-                      </span>
-                      <h3 className="font-display mt-1.5 text-lg font-bold text-[#24201C]">
-                        Rumah Adat Beragam
-                      </h3>
-                      <p className="mt-1 text-xs font-semibold text-[#5C5349] sm:text-sm">
-                        Setiap daerah punya rumah adat unik yang menyesuaikan
-                        alamnya, seperti Rumah Gadang dan Honai.
-                      </p>
-                    </div>
+              <div className="grid grid-cols-1 items-center gap-7 lg:grid-cols-12">
+                {/* Left: Playful Pill Selectors */}
+                <div className="space-y-3.5 lg:col-span-5">
+                  <div>
+                    <h2 className="font-display text-2xl font-bold text-[#24201C] sm:text-3xl">
+                      Bhinneka Tunggal Ika
+                    </h2>
+                    <p className="mt-1 text-sm font-semibold text-[#5C5349]">
+                      Berbeda-beda tetapi tetap satu! Klik topik di bawah untuk
+                      melihat contohnya:
+                    </p>
                   </div>
 
-                  <div className="clay-card overflow-hidden rounded-[26px] border-3 border-[#C9EED8] bg-[#F6FFF9]">
-                    <img
-                      src="/images/pengetahuan/jawa_masyarakat.jpg"
-                      alt="Kain Batik Indonesia"
-                      className="h-44 w-full object-cover"
-                    />
-                    <div className="p-4">
-                      <span className="rounded-full bg-[#DCF7E6] px-2.5 py-0.5 text-[11px] font-extrabold text-[#167A45]">
-                        Karya Budaya
-                      </span>
-                      <h3 className="font-display mt-1.5 text-lg font-bold text-[#24201C]">
-                        Karya & Pakaian Daerah
-                      </h3>
-                      <p className="mt-1 text-xs font-semibold text-[#5C5349] sm:text-sm">
-                        Batik, Ulos, dan Tenun Ikat adalah warisan indah yang
-                        patut kita jaga dan banggakan.
-                      </p>
-                    </div>
+                  <div className="space-y-3 pt-1">
+                    {KEBERAGAMAN_ITEMS.map((item) => {
+                      const active = selectedDiversity.id === item.id;
+                      return (
+                        <motion.button
+                          key={item.id}
+                          type="button"
+                          whileHover={{ x: 4 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setSelectedDiversity(item)}
+                          className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border-2 px-5 py-4 text-left shadow-sm transition-all ${
+                            item.pillBg
+                          } ${
+                            active
+                              ? 'border-[#FF6B2C] shadow-md'
+                              : 'border-transparent opacity-85 hover:opacity-100'
+                          }`}
+                        >
+                          <div>
+                            <span className="text-[11px] font-bold uppercase tracking-wide text-[#5C5349]">
+                              {item.badge}
+                            </span>
+                            <p className="mt-0.5 text-base font-extrabold tracking-tight text-[#24201C] sm:text-lg">
+                              {item.title}
+                            </p>
+                          </div>
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black shadow-xs transition-colors ${
+                              active
+                                ? 'bg-[#FF6B2C] text-white'
+                                : 'bg-white text-[#5C5349]'
+                            }`}
+                          >
+                            →
+                          </span>
+                        </motion.button>
+                      );
+                    })}
                   </div>
+                </div>
 
-                  <div className="clay-card overflow-hidden rounded-[26px] border-3 border-[#CBE6FA] bg-[#F4FAFF]">
-                    <img
-                      src="/images/pengetahuan/kalimantan_masyarakat.jpg"
-                      alt="Pasar Terapung Kalimantan"
-                      className="h-44 w-full object-cover"
-                    />
-                    <div className="p-4">
-                      <span className="rounded-full bg-[#DFF1FF] px-2.5 py-0.5 text-[11px] font-extrabold text-[#16679A]">
-                        Kebersamaan
-                      </span>
-                      <h3 className="font-display mt-1.5 text-lg font-bold text-[#24201C]">
-                        Hidup Rukun & Gotong Royong
-                      </h3>
-                      <p className="mt-1 text-xs font-semibold text-[#5C5349] sm:text-sm">
-                        Masyarakat Indonesia bekerja sama dan saling menghormati
-                        sesuai keadaan alam tempat tinggalnya.
-                      </p>
-                    </div>
-                  </div>
+                {/* Right: Featured Photo Showcase */}
+                <div className="lg:col-span-7">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={selectedDiversity.id}
+                      initial={{ opacity: 0, scale: 0.97, y: 8 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.97, y: -8 }}
+                      transition={{ duration: 0.22 }}
+                      className="relative overflow-hidden rounded-[32px] border-4 border-white bg-[#FAF6ED] p-4 shadow-lg sm:p-5"
+                    >
+                      <div className="relative overflow-hidden rounded-[24px] bg-[#EFE6D5]">
+                        <img
+                          src={selectedDiversity.image}
+                          alt={selectedDiversity.alt}
+                          className="h-56 w-full object-cover sm:h-64"
+                        />
+                        <span
+                          className={`absolute top-3 left-3 rounded-full px-3.5 py-1 text-xs font-extrabold shadow-sm ${selectedDiversity.badgeBg}`}
+                        >
+                          {selectedDiversity.badge}
+                        </span>
+                      </div>
+
+                      <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+                        <div>
+                          <h3 className="text-xl font-extrabold tracking-tight text-[#24201C] sm:text-2xl">
+                            {selectedDiversity.title}
+                          </h3>
+                          <p className="mt-1.5 text-sm font-semibold leading-relaxed text-[#5C5349]">
+                            {selectedDiversity.description}
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {selectedDiversity.examples.map((ex) => (
+                              <span
+                                key={ex}
+                                className="rounded-xl border border-[#E7DAC3] bg-white px-3 py-1 text-xs font-bold text-[#463F37]"
+                              >
+                                {ex}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        <img
+                          src={pandoImg}
+                          alt="Pando"
+                          className="hidden h-16 w-16 shrink-0 object-contain sm:block"
+                        />
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
             )}
