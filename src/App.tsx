@@ -1,21 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Navbar } from './components/Navbar';
-import { HeroSection } from './components/HeroSection';
-import { FeatureCards } from './components/FeatureCards';
-import { AdventureSection } from './components/AdventureSection';
-import { Footer } from './components/Footer';
-import { PandoModal, type ModalMode } from './components/PandoModal';
-import { ExploreIntro } from './components/ExploreIntro';
-import { ExplorePage } from './components/ExplorePage';
-import { LoginModal } from './components/LoginModal';
+import { Navbar } from './components/layout/Navbar';
+import { HeroSection } from './components/landing/HeroSection';
+import { FeatureCards } from './components/landing/FeatureCards';
+import { AdventureSection } from './components/landing/AdventureSection';
+import { Footer } from './components/layout/Footer';
+import { PandoModal, type ModalMode } from './components/landing/PandoModal';
+import { ExploreIntro } from './components/explore/ExploreIntro';
+import { ExplorePage } from './components/explore/ExplorePage';
+import { LoginModal } from './components/auth/LoginModal';
+import { SiswaDashboard } from './components/siswa/SiswaDashboard';
+import { GuruDashboard } from './components/guru/GuruDashboard';
+import { BelajarPage } from './components/belajar/BelajarPage';
+import { BelajarIntro } from './components/belajar/BelajarIntro';
 import { api, type AuthUser } from './services/api';
 import { loadExploreProgress } from './data/exploreData';
 
-type PageView = 'home' | 'explore';
+type PageView = 'home' | 'explore' | 'belajar' | 'siswa' | 'guru';
 
 export function App() {
   const [view, setView] = useState<PageView>('home');
   const [showIntro, setShowIntro] = useState(false);
+  const [showBelajarIntro, setShowBelajarIntro] = useState(false);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -56,7 +61,18 @@ export function App() {
 
   const handleLoginSuccess = (loggedInUser: AuthUser) => {
     setUser(loggedInUser);
-    void syncGuestToStudent(loggedInUser);
+    if (loggedInUser.peran === 'SISWA') {
+      void syncGuestToStudent(loggedInUser);
+      setView('siswa');
+    } else {
+      setView('guru');
+    }
+  };
+
+  const handleOpenDashboard = () => {
+    if (!user) return;
+    setView(user.peran === 'SISWA' ? 'siswa' : 'guru');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLogout = async () => {
@@ -66,6 +82,9 @@ export function App() {
       // Ignore if offline
     }
     setUser(null);
+    if (view === 'siswa' || view === 'guru') {
+      setView('home');
+    }
   };
 
   const scrollToSection = (id: string) => {
@@ -90,10 +109,29 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
+  const enterBelajar = () => {
+    if (showBelajarIntro || showIntro) return;
+    if (view === 'belajar') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setShowBelajarIntro(true);
+  };
+
+  const handleBelajarIntroComplete = () => {
+    setShowBelajarIntro(false);
+    setView('belajar');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
   const handleNavigate = (href: string) => {
     const targetId = href.replace('#', '');
     if (targetId === 'jelajahi') {
       enterExplore();
+      return;
+    }
+    if (targetId === 'belajar') {
+      enterBelajar();
       return;
     }
     if (view !== 'home') {
@@ -123,6 +161,10 @@ export function App() {
       enterExplore();
       return;
     }
+    if (targetId === 'belajar') {
+      enterBelajar();
+      return;
+    }
     scrollToSection(targetId);
   };
 
@@ -133,10 +175,11 @@ export function App() {
         onNavigate={handleNavigate}
         user={user}
         onOpenLogin={() => setLoginOpen(true)}
+        onOpenDashboard={handleOpenDashboard}
         onLogout={handleLogout}
       />
 
-      {view === 'home' ? (
+      {view === 'home' && (
         <main className="flex-1">
           <HeroSection
             onStartAdventure={enterExplore}
@@ -150,9 +193,39 @@ export function App() {
             onExploreNow={enterExplore}
           />
         </main>
-      ) : (
+      )}
+
+      {view === 'explore' && (
         <main className="flex-1">
           <ExplorePage onBackHome={() => handleNavigate('#beranda')} user={user} />
+        </main>
+      )}
+
+      {view === 'belajar' && (
+        <main className="flex-1">
+          <BelajarPage
+            onBackHome={() => handleNavigate('#beranda')}
+            onGoExplore={enterExplore}
+          />
+        </main>
+      )}
+
+      {view === 'siswa' && user?.peran === 'SISWA' && (
+        <main className="flex-1">
+          <SiswaDashboard
+            user={user}
+            onStartExplore={enterExplore}
+            onBackHome={() => handleNavigate('#beranda')}
+          />
+        </main>
+      )}
+
+      {view === 'guru' && user && user.peran !== 'SISWA' && (
+        <main className="flex-1">
+          <GuruDashboard
+            user={user}
+            onBackHome={() => handleNavigate('#beranda')}
+          />
         </main>
       )}
 
@@ -171,6 +244,7 @@ export function App() {
       />
 
       {showIntro && <ExploreIntro onComplete={handleIntroComplete} />}
+      {showBelajarIntro && <BelajarIntro onComplete={handleBelajarIntroComplete} />}
     </div>
   );
 }

@@ -108,6 +108,28 @@ export interface ApiProgresSiswa {
   }[];
 }
 
+export interface ApiGuruKelas {
+  id: number;
+  nama: string;
+  tingkat: number;
+  kodeKelas: string;
+  jumlahSiswa?: number;
+  createdAt?: string;
+}
+
+export interface ApiGuruSiswa {
+  id: number;
+  namaPanggilan: string;
+  izinOrtuPada: string | null;
+  terkunci?: boolean;
+  terkunciSampai?: string | null;
+  totalPoin: number;
+  jumlahKunjungan: number;
+  jumlahBadge: number;
+  jumlahMateriDibaca: number;
+  createdAt?: string;
+}
+
 export class ApiRequestError extends Error {
   status: number;
   code: string;
@@ -271,4 +293,51 @@ export const api = {
     ),
 
   getProgresSiswa: () => request<ApiProgresSiswa>('/me/progres'),
+
+  // Guru
+  getGuruKelas: () => request<{ kelas: ApiGuruKelas[] }>('/guru/kelas'),
+
+  createGuruKelas: (payload: { nama: string; tingkat: number }) =>
+    request<{ kelas: ApiGuruKelas }>('/guru/kelas', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getKelasSiswa: (kelasId: number) =>
+    request<{ kelas: ApiGuruKelas; siswa: ApiGuruSiswa[] }>(
+      `/guru/kelas/${kelasId}/siswa`
+    ),
+
+  createSiswa: (
+    kelasId: number,
+    payload: { namaPanggilan: string; pin: string; izinOrtu?: boolean }
+  ) =>
+    request<{ siswa: ApiGuruSiswa }>(`/guru/kelas/${kelasId}/siswa`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateSiswa: (
+    siswaId: number,
+    payload: {
+      namaPanggilan?: string;
+      pin?: string;
+      izinOrtu?: boolean;
+      bukaKunci?: boolean;
+    }
+  ) =>
+    request<{ siswa: ApiGuruSiswa }>(`/guru/siswa/${siswaId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteSiswa: (siswaId: number) =>
+    request<{ message: string }>(`/guru/siswa/${siswaId}`, {
+      method: 'DELETE',
+    }),
+
+  getSiswaProgres: (siswaId: number) =>
+    request<{ siswa: ApiGuruSiswa; progres: ApiProgresSiswa }>(
+      `/guru/siswa/${siswaId}/progres`
+    ),
 };

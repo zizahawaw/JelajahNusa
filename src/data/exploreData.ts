@@ -74,7 +74,9 @@ export interface BadgeItem {
 
 export interface ExploreProgress {
   visitedRegions: string[];
+  studiedMaterials: string[];
   completedChallenges: string[];
+  perfectQuizCount: number;
   xp: number;
   stars: number;
   unlockedBadges: string[];
@@ -147,7 +149,7 @@ export const ADVENTURE_BADGES: BadgeItem[] = [
   {
     id: 'penjelajah-pemula',
     title: 'Penjelajah Pemula',
-    description: 'Mengunjungi 1 wilayah di Peta Nusantara.',
+    description: 'Mengunjungi 1 kawasan pertama kali (+5 poin).',
     requiredRegions: 1,
     requiredChallenges: 0,
     color: 'bg-[#FFE047] text-[#7A5000]',
@@ -155,25 +157,25 @@ export const ADVENTURE_BADGES: BadgeItem[] = [
   {
     id: 'sahabat-pando',
     title: 'Sahabat Pando',
-    description: 'Menyelesaikan 2 tantangan mini di Nusantara.',
+    description: 'Menyelesaikan 2 tantangan mini (+20 poin bonus).',
     requiredRegions: 2,
     requiredChallenges: 2,
     color: 'bg-[#FF6B2C] text-white',
   },
   {
-    id: 'pencinta-budaya',
-    title: 'Pencinta Budaya',
-    description: 'Menjelajahi 4 wilayah berbeda di Indonesia.',
-    requiredRegions: 4,
-    requiredChallenges: 2,
+    id: 'juara_kuis',
+    title: 'Juara Kuis',
+    description: 'Menjawab seluruh soal kuis dengan benar dalam 1 tantangan.',
+    requiredRegions: 1,
+    requiredChallenges: 1,
     color: 'bg-[#2FC27A] text-white',
   },
   {
-    id: 'ahli-nusantara',
-    title: 'Ahli Nusantara',
-    description: 'Menjelajahi semua 7 wilayah Indonesia bersama Pando!',
+    id: 'penjelajah_nusantara',
+    title: 'Penjelajah Nusantara',
+    description: 'Mengunjungi seluruh 7 kawasan Indonesia bersama Pando!',
     requiredRegions: 7,
-    requiredChallenges: 5,
+    requiredChallenges: 0,
     color: 'bg-[#9D6BFF] text-white',
   },
 ];
@@ -748,7 +750,9 @@ const STORAGE_KEY = 'jelajahnusa_explore_progress_v1';
 
 export const DEFAULT_PROGRESS: ExploreProgress = {
   visitedRegions: [],
+  studiedMaterials: [],
   completedChallenges: [],
+  perfectQuizCount: 0,
   xp: 0,
   stars: 0,
   unlockedBadges: [],
@@ -761,9 +765,14 @@ export function loadExploreProgress(): ExploreProgress {
     const parsed = JSON.parse(raw) as Partial<ExploreProgress>;
     return {
       visitedRegions: Array.isArray(parsed.visitedRegions) ? parsed.visitedRegions : [],
+      studiedMaterials: Array.isArray(parsed.studiedMaterials)
+        ? parsed.studiedMaterials
+        : [],
       completedChallenges: Array.isArray(parsed.completedChallenges)
         ? parsed.completedChallenges
         : [],
+      perfectQuizCount:
+        typeof parsed.perfectQuizCount === 'number' ? parsed.perfectQuizCount : 0,
       xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
       stars: typeof parsed.stars === 'number' ? parsed.stars : 0,
       unlockedBadges: Array.isArray(parsed.unlockedBadges) ? parsed.unlockedBadges : [],
@@ -782,9 +791,13 @@ export function saveExploreProgress(progress: ExploreProgress): void {
 }
 
 export function computeUnlockedBadges(progress: ExploreProgress): string[] {
-  return ADVENTURE_BADGES.filter(
-    (b) =>
+  return ADVENTURE_BADGES.filter((b) => {
+    if (b.id === 'juara_kuis') {
+      return progress.perfectQuizCount >= 1;
+    }
+    return (
       progress.visitedRegions.length >= b.requiredRegions &&
       progress.completedChallenges.length >= b.requiredChallenges
-  ).map((b) => b.id);
+    );
+  }).map((b) => b.id);
 }
