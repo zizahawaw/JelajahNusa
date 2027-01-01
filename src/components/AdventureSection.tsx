@@ -1,9 +1,23 @@
 import { useState } from 'react';
 import { Compass, MapPin, Gamepad2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { IndonesiaMap3D, type Island3DData } from './IndonesiaMap3D';
+import petaIndonesiaImg from '../assets/peta-indonesia.jpg';
+import pandoImg from '../assets/pando.png';
 
-const islands: Island3DData[] = [
+interface IslandStory {
+  id: string;
+  name: string;
+  badgeBg: string;
+  direction: string;
+  culture: string;
+  funFact: string;
+  x: string;
+  y: string;
+  hitWidth: string;
+  hitHeight: string;
+}
+
+const islands: IslandStory[] = [
   {
     id: 'sumatra',
     name: 'Pulau Sumatra',
@@ -12,6 +26,10 @@ const islands: Island3DData[] = [
     culture: 'Rumah Gadang & Tari Saman',
     funFact:
       'Di Sumatra ada Danau Toba yang sangat luas dan bunga raksasa Rafflesia arnoldii!',
+    x: '15%',
+    y: '51%',
+    hitWidth: '20%',
+    hitHeight: '38%',
   },
   {
     id: 'jawa',
@@ -21,6 +39,10 @@ const islands: Island3DData[] = [
     culture: 'Batik, Wayang Kulit & Angklung',
     funFact:
       'Pulau Jawa memiliki banyak gunung berapi indah dan Candi Borobudur yang terkenal di dunia.',
+    x: '34%',
+    y: '79%',
+    hitWidth: '22%',
+    hitHeight: '14%',
   },
   {
     id: 'kalimantan',
@@ -30,6 +52,10 @@ const islands: Island3DData[] = [
     culture: 'Rumah Betang & Kain Sasirangan',
     funFact:
       'Kalimantan dijuluki Paru-Paru Dunia karena hutannya yang lebat dan menjadi rumah bagi orangutan!',
+    x: '41%',
+    y: '45%',
+    hitWidth: '20%',
+    hitHeight: '34%',
   },
   {
     id: 'sulawesi',
@@ -39,6 +65,10 @@ const islands: Island3DData[] = [
     culture: 'Rumah Tongkonan & Kapal Pinisi',
     funFact:
       'Bentuk Pulau Sulawesi unik seperti huruf K! Di sini hidup hewan langka Anoa dan Tarsius.',
+    x: '57%',
+    y: '51%',
+    hitWidth: '16%',
+    hitHeight: '32%',
   },
   {
     id: 'balinusra',
@@ -48,6 +78,10 @@ const islands: Island3DData[] = [
     culture: 'Tari Kecak & Kain Tenun Ikat',
     funFact:
       'Di Nusa Tenggara Timur ada Pulau Komodo, satu-satunya habitat asli kadal raksasa Komodo!',
+    x: '55%',
+    y: '84%',
+    hitWidth: '20%',
+    hitHeight: '14%',
   },
   {
     id: 'maluku',
@@ -57,6 +91,10 @@ const islands: Island3DData[] = [
     culture: 'Tari Cakalele & Pala Rempah Nusantara',
     funFact:
       'Maluku terkenal sejak dulu sebagai Kepulauan Rempah yang menghasilkan cengkeh dan pala!',
+    x: '73%',
+    y: '53%',
+    hitWidth: '13%',
+    hitHeight: '28%',
   },
   {
     id: 'papua',
@@ -66,25 +104,23 @@ const islands: Island3DData[] = [
     culture: 'Rumah Honai, Alat Musik Tifa & Noken',
     funFact:
       'Papua adalah rumah bagi burung Cenderawasih yang cantik dan Puncak Jaya yang bersalju!',
+    x: '89%',
+    y: '62%',
+    hitWidth: '18%',
+    hitHeight: '32%',
   },
 ];
 
 interface AdventureSectionProps {
   onStartQuiz: () => void;
+  onExploreNow: () => void;
 }
 
-export function AdventureSection({ onStartQuiz }: AdventureSectionProps) {
-  const [selectedIsland, setSelectedIsland] = useState<Island3DData | null>(null);
-
-  const handleNextIsland = () => {
-    if (!selectedIsland) {
-      setSelectedIsland(islands[0]);
-      return;
-    }
-    const currentIndex = islands.findIndex((i) => i.id === selectedIsland.id);
-    const nextIndex = (currentIndex + 1) % islands.length;
-    setSelectedIsland(islands[nextIndex]);
-  };
+export function AdventureSection({
+  onStartQuiz,
+  onExploreNow,
+}: AdventureSectionProps) {
+  const [selectedIsland, setSelectedIsland] = useState<IslandStory | null>(null);
 
   return (
     <section id="jelajahi" className="bg-[#FAF6ED] py-16 sm:py-22">
@@ -99,7 +135,7 @@ export function AdventureSection({ onStartQuiz }: AdventureSectionProps) {
         >
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFE69A] px-4 py-1 text-xs font-extrabold tracking-wide text-[#7A5000] sm:text-sm">
             <MapPin className="h-4 w-4" />
-            <span>Peta 3D Interaktif Nusantara</span>
+            <span>Peta Interaktif Nusantara</span>
           </span>
 
           <h2 className="font-display mt-4 text-3xl font-bold leading-tight text-[#24201C] sm:text-5xl">
@@ -112,21 +148,19 @@ export function AdventureSection({ onStartQuiz }: AdventureSectionProps) {
           </p>
         </motion.div>
 
-        {/* Interactive 3D Clay Map Stage */}
+        {/* Interactive Real Indonesia Map Stage */}
         <motion.div
           initial={{ opacity: 0, y: 26 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.55, delay: 0.1 }}
-          className="clay-card relative mt-10 overflow-hidden rounded-[36px] border-4 border-white bg-[#EAF4FB] p-4 sm:p-6 md:p-8"
+          className="clay-card relative mt-10 overflow-hidden rounded-[36px] border-4 border-white bg-[#2E86C1] p-4 sm:p-6 md:p-8"
         >
           {/* Top Bar: Hint & Arah Mata Angin */}
           <div className="mb-4 flex items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2 rounded-2xl bg-white/95 px-3.5 py-2 text-xs font-extrabold text-[#1E567E] shadow-sm sm:text-sm">
               <Compass className="h-4 w-4 text-[#FF6B2C]" />
-              <span>
-                Pencet pulau 3D untuk memanggil Pando, atau geser untuk memutar peta!
-              </span>
+              <span>Klik pulau di peta untuk memanggil Pando dan melihat ceritanya!</span>
             </div>
 
             <div
@@ -143,12 +177,95 @@ export function AdventureSection({ onStartQuiz }: AdventureSectionProps) {
             </div>
           </div>
 
-          {/* Unified 3D Clay Map */}
-          <IndonesiaMap3D
-            islands={islands}
-            selectedIsland={selectedIsland}
-            onSelectIsland={setSelectedIsland}
-          />
+          {/* Real Indonesia Clay Map Image with Clickable Island Hotspots */}
+          <div className="relative mx-auto overflow-hidden rounded-[26px] border-4 border-white/85 shadow-lg select-none">
+            <img
+              src={petaIndonesiaImg}
+              alt="Peta Kepulauan Indonesia"
+              className="block h-auto w-full object-cover"
+            />
+
+            {islands.map((island) => {
+              const isSelected = selectedIsland?.id === island.id;
+              return (
+                <button
+                  key={island.id}
+                  type="button"
+                  onClick={() => setSelectedIsland(island)}
+                  aria-label={`Pilih ${island.name}`}
+                  style={{
+                    left: island.x,
+                    top: island.y,
+                    width: island.hitWidth,
+                    height: island.hitHeight,
+                  }}
+                  className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer focus:outline-none"
+                >
+                  <span className="relative inline-flex items-center justify-center">
+                    {!isSelected && (
+                      <span className="absolute inline-flex h-7 w-7 animate-ping rounded-full bg-[#FFE047]/70 sm:h-8 sm:w-8" />
+                    )}
+                    <span
+                      className={`relative inline-flex h-4 w-4 rounded-full border-2 border-white shadow-md transition-transform group-hover:scale-125 sm:h-5 sm:w-5 ${
+                        isSelected ? 'scale-125 bg-[#FF6B2C]' : 'bg-[#FFD53D]'
+                      }`}
+                    />
+                  </span>
+                </button>
+              );
+            })}
+
+            {/* Pando pops out right at the clicked island */}
+            <AnimatePresence>
+              {selectedIsland && (
+                <motion.div
+                  key={`pando-${selectedIsland.id}`}
+                  initial={{ opacity: 0, y: 26, scale: 0.45, rotate: -8 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
+                  exit={{ opacity: 0, y: 14, scale: 0.6 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 20 }}
+                  style={{
+                    left:
+                      selectedIsland.id === 'papua'
+                        ? '80%'
+                        : selectedIsland.id === 'sumatra'
+                          ? '18%'
+                          : selectedIsland.x,
+                    top:
+                      selectedIsland.id === 'jawa' ||
+                      selectedIsland.id === 'balinusra'
+                        ? '68%'
+                        : selectedIsland.y,
+                  }}
+                  className="pointer-events-none absolute z-30 flex -translate-x-1/2 -translate-y-full flex-col items-center"
+                >
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{
+                      delay: 0.06,
+                      type: 'spring',
+                      stiffness: 380,
+                      damping: 20,
+                    }}
+                    className="relative mb-1 whitespace-nowrap rounded-2xl border-2 border-[#FFD53D] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#24201C] shadow-[0_8px_18px_rgba(0,0,0,0.25)] sm:px-4 sm:py-2 sm:text-sm"
+                  >
+                    <span>Ini </span>
+                    <span className="text-[#FF6B2C]">{selectedIsland.name}!</span>
+                    <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-r-2 border-b-2 border-[#FFD53D] bg-white" />
+                  </motion.div>
+
+                  <motion.img
+                    src={pandoImg}
+                    alt={`Pando menunjuk ${selectedIsland.name}`}
+                    animate={{ y: [0, -5, 0] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                    className="h-16 w-16 object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.3)] sm:h-22 sm:w-22"
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           {/* Selected Island Story Card */}
           <AnimatePresence mode="wait">
@@ -183,7 +300,7 @@ export function AdventureSection({ onStartQuiz }: AdventureSectionProps) {
                 <div className="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:flex-row">
                   <motion.button
                     type="button"
-                    onClick={handleNextIsland}
+                    onClick={onExploreNow}
                     whileHover={{ y: -2, scale: 1.03 }}
                     whileTap={{ y: 2, scale: 0.97 }}
                     className="clay-button flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#F55D1E] sm:text-base"
@@ -203,17 +320,17 @@ export function AdventureSection({ onStartQuiz }: AdventureSectionProps) {
               >
                 <div>
                   <h3 className="font-display text-xl font-bold text-[#24201C] sm:text-2xl">
-                    Pencet salah satu pulau 3D di atas!
+                    Pilih salah satu pulau di atas!
                   </h3>
                   <p className="mt-1 text-sm font-semibold text-[#5C5349] sm:text-base">
-                    Pulau akan terangkat utuh dalam 3D dan Pando akan keluar
-                    memberitahu nama serta ceritanya.
+                    Klik titik kuning di peta untuk memanggil Pando dan membaca
+                    ceritanya, atau langsung mulai petualangan lengkap.
                   </p>
                 </div>
 
                 <motion.button
                   type="button"
-                  onClick={handleNextIsland}
+                  onClick={onExploreNow}
                   whileHover={{ y: -2, scale: 1.03 }}
                   whileTap={{ y: 2, scale: 0.97 }}
                   className="clay-button flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#FF6B2C] px-6 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#F55D1E] sm:text-base"

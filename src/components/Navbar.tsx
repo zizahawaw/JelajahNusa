@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { Compass, Menu, X } from 'lucide-react';
+import { Compass, Menu, X, LogIn, LogOut, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import type { AuthUser } from '../services/api';
 
 interface NavbarProps {
   onStartAdventure: () => void;
+  onNavigate?: (href: string) => void;
+  user?: AuthUser | null;
+  onOpenLogin?: () => void;
+  onLogout?: () => void;
 }
 
 const navLinks = [
@@ -14,8 +19,20 @@ const navLinks = [
   { label: 'Tentang', href: '#tentang' },
 ];
 
-export function Navbar({ onStartAdventure }: NavbarProps) {
+export function Navbar({
+  onStartAdventure,
+  onNavigate,
+  user,
+  onOpenLogin,
+  onLogout,
+}: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const displayName = user
+    ? user.peran === 'SISWA'
+      ? user.namaPanggilan
+      : user.nama
+    : null;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#EDE4D3]/80 bg-[#FAF6ED]/90 backdrop-blur-md">
@@ -47,6 +64,12 @@ export function Navbar({ onStartAdventure }: NavbarProps) {
             <a
               key={link.href}
               href={link.href}
+              onClick={(e) => {
+                if (onNavigate) {
+                  e.preventDefault();
+                  onNavigate(link.href);
+                }
+              }}
               className="text-sm font-bold text-[#5C5349] transition-colors hover:text-[#FF6B2C] lg:text-[15px]"
             >
               {link.label}
@@ -55,7 +78,35 @@ export function Navbar({ onStartAdventure }: NavbarProps) {
         </nav>
 
         {/* Desktop CTA - mepet kanan */}
-        <div className="hidden shrink-0 md:block">
+        <div className="hidden shrink-0 items-center gap-2.5 md:flex">
+          {user ? (
+            <div className="flex items-center gap-2 rounded-full border-2 border-[#E7DAC3] bg-white px-3 py-1.5 text-xs font-extrabold text-[#24201C]">
+              <User className="h-3.5 w-3.5 text-[#FF6B2C]" />
+              <span>{displayName}</span>
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  title="Keluar"
+                  className="ml-1 cursor-pointer rounded-full p-1 text-[#7C7165] hover:bg-[#FFF0EC] hover:text-[#FF6B2C]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          ) : (
+            onOpenLogin && (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="flex cursor-pointer items-center gap-1.5 rounded-full border-2 border-[#E7DAC3] bg-white px-4 py-2 text-xs font-extrabold text-[#463F37] transition-colors hover:border-[#FF6B2C] hover:text-[#FF6B2C] lg:text-sm"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Masuk</span>
+              </button>
+            )
+          )}
+
           <motion.button
             type="button"
             onClick={onStartAdventure}
@@ -94,7 +145,13 @@ export function Navbar({ onStartAdventure }: NavbarProps) {
                 <a
                   key={link.href}
                   href={link.href}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={(e) => {
+                    setMobileOpen(false);
+                    if (onNavigate) {
+                      e.preventDefault();
+                      onNavigate(link.href);
+                    }
+                  }}
                   className="rounded-xl px-3 py-2.5 text-base font-bold text-[#463F37] transition-colors hover:bg-[#F2E9D8] hover:text-[#FF6B2C]"
                 >
                   {link.label}
@@ -110,6 +167,33 @@ export function Navbar({ onStartAdventure }: NavbarProps) {
               >
                 Mulai Petualangan
               </button>
+              {user ? (
+                onLogout && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onLogout();
+                    }}
+                    className="mt-1 w-full cursor-pointer rounded-full border-2 border-[#E7DAC3] bg-white px-5 py-2.5 text-sm font-extrabold text-[#463F37]"
+                  >
+                    Keluar ({displayName})
+                  </button>
+                )
+              ) : (
+                onOpenLogin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onOpenLogin();
+                    }}
+                    className="mt-1 w-full cursor-pointer rounded-full border-2 border-[#E7DAC3] bg-white px-5 py-2.5 text-sm font-extrabold text-[#463F37]"
+                  >
+                    Masuk Akun Siswa / Guru
+                  </button>
+                )
+              )}
             </div>
           </motion.div>
         )}

@@ -10,7 +10,11 @@ const footerLinks = [
   { label: 'Tentang', href: '#tentang' },
 ];
 
-export function Footer() {
+interface FooterProps {
+  onNavigate?: (href: string) => void;
+}
+
+export function Footer({ onNavigate }: FooterProps) {
   return (
     <footer
       id="tentang"
@@ -70,6 +74,12 @@ export function Footer() {
               <a
                 key={link.href}
                 href={link.href}
+                onClick={(e) => {
+                  if (onNavigate) {
+                    e.preventDefault();
+                    onNavigate(link.href);
+                  }
+                }}
                 className="text-sm font-extrabold text-[#362E18] transition-colors hover:text-[#D84E14] lg:text-[15px]"
               >
                 {link.label}
