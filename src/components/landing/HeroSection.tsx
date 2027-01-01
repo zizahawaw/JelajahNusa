@@ -116,7 +116,7 @@ export function HeroSection({ onStartAdventure, onMeetPando }: HeroSectionProps)
               Hai! Aku <span className="text-[#FF6B2C]">Pando</span>, teman jelajahmu!
             </motion.button>
 
-            {/* Mascot Image - transparent PNG */}
+            {/* Mascot Image - gentle floating */}
             <motion.div
               animate={{ y: [0, -8, 0] }}
               transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}

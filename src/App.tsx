@@ -12,15 +12,28 @@ import { SiswaDashboard } from './components/siswa/SiswaDashboard';
 import { GuruDashboard } from './components/guru/GuruDashboard';
 import { BelajarPage } from './components/belajar/BelajarPage';
 import { BelajarIntro } from './components/belajar/BelajarIntro';
+import { PermainanPage } from './components/permainan/PermainanPage';
+import { PermainanIntro } from './components/permainan/PermainanIntro';
+import { TentangPage } from './components/tentang/TentangPage';
+import { TentangIntro } from './components/tentang/TentangIntro';
 import { api, type AuthUser } from './services/api';
 import { loadExploreProgress } from './data/exploreData';
 
-type PageView = 'home' | 'explore' | 'belajar' | 'siswa' | 'guru';
+type PageView =
+  | 'home'
+  | 'explore'
+  | 'belajar'
+  | 'permainan'
+  | 'tentang'
+  | 'siswa'
+  | 'guru';
 
 export function App() {
   const [view, setView] = useState<PageView>('home');
   const [showIntro, setShowIntro] = useState(false);
   const [showBelajarIntro, setShowBelajarIntro] = useState(false);
+  const [showPermainanIntro, setShowPermainanIntro] = useState(false);
+  const [showTentangIntro, setShowTentangIntro] = useState(false);
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [loginOpen, setLoginOpen] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -124,6 +137,43 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
+  const enterPermainan = () => {
+    if (showPermainanIntro || showBelajarIntro || showIntro) return;
+    if (view === 'permainan') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setShowPermainanIntro(true);
+  };
+
+  const handlePermainanIntroComplete = () => {
+    setShowPermainanIntro(false);
+    setView('permainan');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
+  const enterTentang = () => {
+    if (
+      showTentangIntro ||
+      showPermainanIntro ||
+      showBelajarIntro ||
+      showIntro
+    ) {
+      return;
+    }
+    if (view === 'tentang') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setShowTentangIntro(true);
+  };
+
+  const handleTentangIntroComplete = () => {
+    setShowTentangIntro(false);
+    setView('tentang');
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  };
+
   const handleNavigate = (href: string) => {
     const targetId = href.replace('#', '');
     if (targetId === 'jelajahi') {
@@ -132,6 +182,14 @@ export function App() {
     }
     if (targetId === 'belajar') {
       enterBelajar();
+      return;
+    }
+    if (targetId === 'permainan') {
+      enterPermainan();
+      return;
+    }
+    if (targetId === 'tentang') {
+      enterTentang();
       return;
     }
     if (view !== 'home') {
@@ -153,8 +211,8 @@ export function App() {
   };
 
   const handleSelectFeature = (targetId: string, openQuiz?: boolean) => {
-    if (openQuiz) {
-      setModalMode('quiz');
+    if (openQuiz || targetId === 'permainan') {
+      enterPermainan();
       return;
     }
     if (targetId === 'jelajahi') {
@@ -163,6 +221,14 @@ export function App() {
     }
     if (targetId === 'belajar') {
       enterBelajar();
+      return;
+    }
+    if (targetId === 'permainan') {
+      enterPermainan();
+      return;
+    }
+    if (targetId === 'tentang') {
+      enterTentang();
       return;
     }
     scrollToSection(targetId);
@@ -189,7 +255,7 @@ export function App() {
           <FeatureCards onSelectFeature={handleSelectFeature} />
 
           <AdventureSection
-            onStartQuiz={() => setModalMode('quiz')}
+            onStartQuiz={enterPermainan}
             onExploreNow={enterExplore}
           />
         </main>
@@ -204,6 +270,24 @@ export function App() {
       {view === 'belajar' && (
         <main className="flex-1">
           <BelajarPage
+            onBackHome={() => handleNavigate('#beranda')}
+            onGoExplore={enterExplore}
+          />
+        </main>
+      )}
+
+      {view === 'permainan' && (
+        <main className="flex-1">
+          <PermainanPage
+            onBackHome={() => handleNavigate('#beranda')}
+            onGoExplore={enterExplore}
+          />
+        </main>
+      )}
+
+      {view === 'tentang' && (
+        <main className="flex-1">
+          <TentangPage
             onBackHome={() => handleNavigate('#beranda')}
             onGoExplore={enterExplore}
           />
@@ -245,6 +329,12 @@ export function App() {
 
       {showIntro && <ExploreIntro onComplete={handleIntroComplete} />}
       {showBelajarIntro && <BelajarIntro onComplete={handleBelajarIntroComplete} />}
+      {showPermainanIntro && (
+        <PermainanIntro onComplete={handlePermainanIntroComplete} />
+      )}
+      {showTentangIntro && (
+        <TentangIntro onComplete={handleTentangIntroComplete} />
+      )}
     </div>
   );
 }
