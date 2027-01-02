@@ -1,6 +1,16 @@
-import { useState } from 'react';
-import { X, Star, CheckCircle2, RotateCcw, Compass, Backpack, Map } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  X,
+  Star,
+  CheckCircle2,
+  RotateCcw,
+  Compass,
+  Backpack,
+  Map,
+  Loader2,
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { api, type ApiSoal } from '../../services/api';
 import pandoImg from '../../assets/pando.png';
 
 export type ModalMode = 'profile' | 'quiz' | null;
@@ -11,66 +21,90 @@ interface PandoModalProps {
   onSwitchToQuiz: () => void;
 }
 
-interface QuizQuestion {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-const quizQuestions: QuizQuestion[] = [
-  {
-    question: 'Di peta, arah mata angin yang menunjuk ke atas adalah...',
-    options: ['Selatan', 'Utara', 'Timur', 'Barat'],
-    correctIndex: 1,
-    explanation: 'Pada peta, arah atas selalu menunjuk ke arah Utara.',
-  },
-  {
-    question: 'Pulau Indonesia yang bentuknya unik seperti huruf K adalah...',
-    options: ['Pulau Jawa', 'Pulau Sumatra', 'Pulau Sulawesi', 'Pulau Bali'],
-    correctIndex: 2,
-    explanation: 'Pulau Sulawesi memiliki bentuk unik menyerupai huruf K.',
-  },
-  {
-    question: 'Rumah adat Tongkonan dan Kapal Pinisi berasal dari pulau...',
-    options: ['Sulawesi', 'Kalimantan', 'Papua', 'Jawa'],
-    correctIndex: 0,
-    explanation: 'Rumah Tongkonan dan Kapal Pinisi berasal dari Pulau Sulawesi.',
-  },
-];
-
 export function PandoModal({ mode, onClose, onSwitchToQuiz }: PandoModalProps) {
+  const [questions, setQuestions] = useState<ApiSoal[]>([]);
+  const [loadingQuiz, setLoadingQuiz] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
+  const [selectedOpsiId, setSelectedOpsiId] = useState<number | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    benar: boolean;
+    kunciOpsiId: number;
+    penjelasan: string;
+  } | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
 
   const resetQuiz = () => {
     setCurrentIdx(0);
-    setSelectedOpt(null);
+    setSelectedOpsiId(null);
+    setFeedback(null);
     setScore(0);
     setFinished(false);
   };
 
-  const handleSelectOption = (idx: number) => {
-    if (selectedOpt !== null) return;
-    setSelectedOpt(idx);
-    if (idx === quizQuestions[currentIdx].correctIndex) {
-      setScore((prev) => prev + 1);
+  useEffect(() => {
+    if (mode !== 'quiz') return;
+    let active = true;
+    setLoadingQuiz(true);
+    setErrorMsg(null);
+    resetQuiz();
+
+    api
+      .getPermainan({ jenis: 'KUIS_PANDO' })
+      .then((listRes) => {
+        const game = listRes.permainan[0];
+        if (!game) throw new Error('Kuis Pando belum tersedia.');
+        return api.getPermainanSoal(game.id);
+      })
+      .then((soalRes) => {
+        if (active) setQuestions(soalRes.soal);
+      })
+      .catch(() => {
+        if (active) setErrorMsg('Gagal memuat kuis dari server backend.');
+      })
+      .finally(() => {
+        if (active) setLoadingQuiz(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [mode]);
+
+  const handleSelectOption = async (opsiId: number) => {
+    const q = questions[currentIdx];
+    if (!q || selectedOpsiId !== null || checking) return;
+    setSelectedOpsiId(opsiId);
+    setChecking(true);
+    try {
+      const res = await api.cekSoalTamu(q.id, opsiId);
+      setFeedback(res);
+      if (res.benar) {
+        setScore((prev) => prev + 1);
+      }
+    } catch {
+      setErrorMsg('Gagal memeriksa jawaban ke server.');
+      setSelectedOpsiId(null);
+    } finally {
+      setChecking(false);
     }
   };
 
   const handleNextQuestion = () => {
-    if (currentIdx + 1 < quizQuestions.length) {
+    if (!feedback) return;
+    if (currentIdx + 1 < questions.length) {
       setCurrentIdx((prev) => prev + 1);
-      setSelectedOpt(null);
+      setSelectedOpsiId(null);
+      setFeedback(null);
     } else {
       setFinished(true);
     }
   };
 
-  const currentQuestion = quizQuestions[currentIdx];
-  const isAnswerCorrect = selectedOpt === currentQuestion.correctIndex;
+  const currentQuestion = questions[currentIdx];
 
   return (
     <AnimatePresence>
@@ -164,6 +198,15 @@ export function PandoModal({ mode, onClose, onSwitchToQuiz }: PandoModalProps) {
                   Ayo Main Kuis Bersama Pando!
                 </button>
               </div>
+            ) : loadingQuiz ? (
+              <div className="flex items-center justify-center gap-2 py-12 text-sm font-bold text-[#62584D]">
+                <Loader2 className="h-5 w-5 animate-spin text-[#9D6BFF]" />
+                <span>Memuat kuis Pando...</span>
+              </div>
+            ) : errorMsg ? (
+              <div className="py-8 text-center">
+                <p className="text-sm font-bold text-[#B82828]">{errorMsg}</p>
+              </div>
             ) : finished ? (
               <div className="py-4 text-center">
                 <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#FFE047] text-[#B96A00] shadow-md">
@@ -175,7 +218,7 @@ export function PandoModal({ mode, onClose, onSwitchToQuiz }: PandoModalProps) {
                 <p className="mt-2 text-base font-bold text-[#5C5349]">
                   Kamu berhasil menjawab{' '}
                   <span className="text-[#FF6B2C]">
-                    {score} dari {quizQuestions.length}
+                    {score} dari {questions.length}
                   </span>{' '}
                   pertanyaan dengan benar!
                 </p>
@@ -201,11 +244,11 @@ export function PandoModal({ mode, onClose, onSwitchToQuiz }: PandoModalProps) {
                   </button>
                 </div>
               </div>
-            ) : (
+            ) : currentQuestion ? (
               <div>
                 <div className="mb-4 flex items-center justify-between pr-8">
                   <span className="rounded-full bg-[#F0E6FF] px-3.5 py-1 text-xs font-extrabold text-[#6E3AD6]">
-                    Pertanyaan {currentIdx + 1} / {quizQuestions.length}
+                    Pertanyaan {currentIdx + 1} / {questions.length}
                   </span>
                   <span className="text-xs font-extrabold text-[#B96A00]">
                     Skor: {score}
@@ -213,17 +256,17 @@ export function PandoModal({ mode, onClose, onSwitchToQuiz }: PandoModalProps) {
                 </div>
 
                 <h3 className="font-display text-xl font-bold leading-snug text-[#24201C] sm:text-2xl">
-                  {currentQuestion.question}
+                  {currentQuestion.pertanyaan}
                 </h3>
 
                 <div className="mt-5 space-y-2.5">
-                  {currentQuestion.options.map((opt, idx) => {
-                    const isCorrect = idx === currentQuestion.correctIndex;
-                    const isChosen = selectedOpt === idx;
+                  {currentQuestion.opsi.map((opt) => {
+                    const isCorrect = feedback?.kunciOpsiId === opt.id;
+                    const isChosen = selectedOpsiId === opt.id;
                     let btnStyle =
                       'border-[#E7DAC3] bg-white text-[#24201C] hover:border-[#9D6BFF]';
 
-                    if (selectedOpt !== null) {
+                    if (feedback) {
                       if (isCorrect) {
                         btnStyle = 'border-[#2FC27A] bg-[#E8FBF1] text-[#127343]';
                       } else if (isChosen) {
@@ -235,13 +278,14 @@ export function PandoModal({ mode, onClose, onSwitchToQuiz }: PandoModalProps) {
 
                     return (
                       <button
-                        key={opt}
+                        key={opt.id}
                         type="button"
-                        onClick={() => handleSelectOption(idx)}
+                        disabled={checking || Boolean(feedback)}
+                        onClick={() => void handleSelectOption(opt.id)}
                         className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border-2 px-4 py-3 text-left text-sm font-extrabold transition-all sm:text-base ${btnStyle}`}
                       >
-                        <span>{opt}</span>
-                        {selectedOpt !== null && isCorrect && (
+                        <span>{opt.teks}</span>
+                        {feedback && isCorrect && (
                           <CheckCircle2 className="h-5 w-5 text-[#2FC27A]" />
                         )}
                       </button>
@@ -249,40 +293,38 @@ export function PandoModal({ mode, onClose, onSwitchToQuiz }: PandoModalProps) {
                   })}
                 </div>
 
-                {selectedOpt !== null && (
+                {feedback && (
                   <motion.div
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     className={`mt-4 rounded-2xl p-3.5 text-sm font-bold ${
-                      isAnswerCorrect
+                      feedback.benar
                         ? 'bg-[#E8FBF1] text-[#127343]'
                         : 'bg-[#FFF0EC] text-[#A83219]'
                     }`}
                   >
                     <p className="font-extrabold">
-                      {isAnswerCorrect
+                      {feedback.benar
                         ? 'Hebat, jawabanmu benar!'
-                        : `Jawabanmu kurang tepat. Jawaban yang benar adalah "${currentQuestion.options[currentQuestion.correctIndex]}".`}
+                        : 'Jawabanmu kurang tepat, yuk simak penjelasannya!'}
                     </p>
-                    <p className="mt-1 font-semibold">
-                      {currentQuestion.explanation}
-                    </p>
+                    <p className="mt-1 font-semibold">{feedback.penjelasan}</p>
                   </motion.div>
                 )}
 
-                {selectedOpt !== null && (
+                {feedback && (
                   <button
                     type="button"
                     onClick={handleNextQuestion}
                     className="clay-button mt-5 w-full cursor-pointer rounded-full bg-[#9D6BFF] px-6 py-3 text-sm font-extrabold text-white sm:text-base"
                   >
-                    {currentIdx + 1 < quizQuestions.length
+                    {currentIdx + 1 < questions.length
                       ? 'Pertanyaan Berikutnya'
                       : 'Lihat Hasil Petualangan'}
                   </button>
                 )}
               </div>
-            )}
+            ) : null}
           </motion.div>
         </motion.div>
       )}

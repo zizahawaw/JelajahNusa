@@ -4,6 +4,7 @@ import { HeroSection } from './components/landing/HeroSection';
 import { FeatureCards } from './components/landing/FeatureCards';
 import { AdventureSection } from './components/landing/AdventureSection';
 import { Footer } from './components/layout/Footer';
+import { BackgroundMusic } from './components/layout/BackgroundMusic';
 import { PandoModal, type ModalMode } from './components/landing/PandoModal';
 import { ExploreIntro } from './components/explore/ExploreIntro';
 import { ExplorePage } from './components/explore/ExplorePage';
@@ -17,7 +18,7 @@ import { PermainanIntro } from './components/permainan/PermainanIntro';
 import { TentangPage } from './components/tentang/TentangPage';
 import { TentangIntro } from './components/tentang/TentangIntro';
 import { api, type AuthUser } from './services/api';
-import { loadExploreProgress } from './data/exploreData';
+import { loadExploreProgress, normalizeRegionSlug } from './lib/storage';
 
 type PageView =
   | 'home'
@@ -55,14 +56,8 @@ export function App() {
       if (local.visitedRegions.length === 0) return;
       const { kawasan } = await api.getKawasan();
       for (const localSlug of local.visitedRegions) {
-        const matched = kawasan.find((k) => {
-          const s = k.slug.toLowerCase();
-          return (
-            s === localSlug ||
-            (localSlug === 'balinusra' &&
-              (s.includes('bali') || s.includes('nusa')))
-          );
-        });
+        const normalized = normalizeRegionSlug(localSlug);
+        const matched = kawasan.find((k) => k.slug.toLowerCase() === normalized);
         if (matched) {
           await api.catatKunjunganKawasan(matched.id).catch(() => {});
         }
@@ -281,6 +276,7 @@ export function App() {
           <PermainanPage
             onBackHome={() => handleNavigate('#beranda')}
             onGoExplore={enterExplore}
+            user={user}
           />
         </main>
       )}
@@ -335,6 +331,8 @@ export function App() {
       {showTentangIntro && (
         <TentangIntro onComplete={handleTentangIntroComplete} />
       )}
+
+      <BackgroundMusic />
     </div>
   );
 }

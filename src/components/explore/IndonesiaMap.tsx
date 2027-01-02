@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { Compass, CheckCircle2, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { RegionData } from '../../data/exploreData';
+import type { ApiKawasan } from '../../services/api';
 import petaIndonesiaImg from '../../assets/peta-indonesia.jpg';
 
 interface IndonesiaMapProps {
-  regions: RegionData[];
-  selectedRegionId: string | null;
-  visitedRegions: string[];
-  onSelectRegion: (region: RegionData) => void;
+  regions: ApiKawasan[];
+  selectedRegionSlug: string | null;
+  completedRegions: string[];
+  onSelectRegion: (region: ApiKawasan) => void;
 }
 
 interface RegionHotspot {
-  id: string;
+  slug: string;
   x: string;
   y: string;
   hitWidth: string;
@@ -20,25 +20,25 @@ interface RegionHotspot {
 }
 
 const REGION_HOTSPOTS: RegionHotspot[] = [
-  { id: 'sumatra', x: '15%', y: '51%', hitWidth: '20%', hitHeight: '38%' },
-  { id: 'jawa', x: '34%', y: '79%', hitWidth: '22%', hitHeight: '14%' },
-  { id: 'kalimantan', x: '41%', y: '45%', hitWidth: '20%', hitHeight: '34%' },
-  { id: 'sulawesi', x: '57%', y: '51%', hitWidth: '16%', hitHeight: '32%' },
-  { id: 'balinusra', x: '55%', y: '84%', hitWidth: '20%', hitHeight: '14%' },
-  { id: 'maluku', x: '73%', y: '53%', hitWidth: '13%', hitHeight: '28%' },
-  { id: 'papua', x: '89%', y: '62%', hitWidth: '18%', hitHeight: '32%' },
+  { slug: 'sumatra', x: '15%', y: '51%', hitWidth: '20%', hitHeight: '38%' },
+  { slug: 'jawa', x: '34%', y: '79%', hitWidth: '22%', hitHeight: '14%' },
+  { slug: 'kalimantan', x: '41%', y: '45%', hitWidth: '20%', hitHeight: '34%' },
+  { slug: 'sulawesi', x: '57%', y: '51%', hitWidth: '16%', hitHeight: '32%' },
+  { slug: 'bali-nusa-tenggara', x: '55%', y: '84%', hitWidth: '20%', hitHeight: '14%' },
+  { slug: 'maluku', x: '73%', y: '53%', hitWidth: '13%', hitHeight: '28%' },
+  { slug: 'papua', x: '89%', y: '62%', hitWidth: '18%', hitHeight: '32%' },
 ];
 
 export function IndonesiaMap({
   regions,
-  selectedRegionId,
-  visitedRegions,
+  selectedRegionSlug,
+  completedRegions,
   onSelectRegion,
 }: IndonesiaMapProps) {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
   const [zoom, setZoom] = useState<number>(1);
 
-  const regionMap = new Map(regions.map((r) => [r.id, r]));
+  const regionMap = new Map(regions.map((r) => [r.slug, r]));
 
   return (
     <section id="peta-nusantara" className="py-6 sm:py-10">
@@ -53,7 +53,6 @@ export function IndonesiaMap({
             </h2>
           </div>
 
-          {/* Mobile/Tablet friendly Zoom controls */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -85,9 +84,7 @@ export function IndonesiaMap({
           </div>
         </div>
 
-        {/* Map Canvas Container */}
         <div className="clay-card relative overflow-hidden rounded-[34px] border-4 border-white bg-[#2E86C1] p-4 sm:p-6">
-          {/* Compass Rose */}
           <div
             aria-label="Arah Mata Angin"
             className="absolute top-6 right-6 z-20 hidden h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-white bg-[#FFF8E6] text-[10px] font-black text-[#8B5A12] shadow-sm sm:flex"
@@ -101,7 +98,6 @@ export function IndonesiaMap({
             <span>S</span>
           </div>
 
-          {/* Scrollable wrapper for zoomed mobile view */}
           <div className="overflow-x-auto pb-2">
             <div
               style={{ width: `${zoom * 100}%`, minWidth: '580px' }}
@@ -113,22 +109,21 @@ export function IndonesiaMap({
                 className="block h-auto w-full object-cover"
               />
 
-              {/* Clickable Regional Hotspots */}
               {REGION_HOTSPOTS.map((spot) => {
-                const region = regionMap.get(spot.id);
+                const region = regionMap.get(spot.slug);
                 if (!region) return null;
-                const isSelected = selectedRegionId === spot.id;
-                const isHovered = hoveredId === spot.id;
-                const isVisited = visitedRegions.includes(spot.id);
+                const isSelected = selectedRegionSlug === spot.slug;
+                const isHovered = hoveredSlug === spot.slug;
+                const isCompleted = completedRegions.includes(spot.slug);
 
                 return (
                   <button
-                    key={spot.id}
+                    key={spot.slug}
                     type="button"
                     onClick={() => onSelectRegion(region)}
-                    onMouseEnter={() => setHoveredId(spot.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    aria-label={`Jelajahi ${region.name}`}
+                    onMouseEnter={() => setHoveredSlug(spot.slug)}
+                    onMouseLeave={() => setHoveredSlug(null)}
+                    aria-label={`Jelajahi ${region.nama}`}
                     style={{
                       left: spot.x,
                       top: spot.y,
@@ -137,12 +132,11 @@ export function IndonesiaMap({
                     }}
                     className="group absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer focus:outline-none"
                   >
-                    {/* Pin Marker */}
                     <span className="relative inline-flex items-center justify-center">
-                      {!isSelected && !isVisited && (
+                      {!isSelected && !isCompleted && (
                         <span className="absolute inline-flex h-7 w-7 animate-ping rounded-full bg-[#FFE047]/70 sm:h-8 sm:w-8" />
                       )}
-                      {isVisited ? (
+                      {isCompleted ? (
                         <span
                           className={`relative flex h-6 w-6 items-center justify-center rounded-full border-2 border-white shadow-md transition-transform group-hover:scale-120 sm:h-7 sm:w-7 ${
                             isSelected ? 'scale-120 bg-[#FF6B2C]' : 'bg-[#2FC27A]'
@@ -159,7 +153,6 @@ export function IndonesiaMap({
                       )}
                     </span>
 
-                    {/* Hover or Selected Tooltip */}
                     <AnimatePresence>
                       {(isHovered || isSelected) && (
                         <motion.div
@@ -171,7 +164,7 @@ export function IndonesiaMap({
                             isSelected ? 'bg-[#FF6B2C]' : 'bg-[#24201C]'
                           }`}
                         >
-                          {region.name}
+                          {region.nama}
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -181,14 +174,13 @@ export function IndonesiaMap({
             </div>
           </div>
 
-          {/* Quick Region Pills below Map for instant tap on any screen */}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {regions.map((region) => {
-              const isSelected = selectedRegionId === region.id;
-              const isVisited = visitedRegions.includes(region.id);
+              const isSelected = selectedRegionSlug === region.slug;
+              const isCompleted = completedRegions.includes(region.slug);
               return (
                 <button
-                  key={region.id}
+                  key={region.slug}
                   type="button"
                   onClick={() => onSelectRegion(region)}
                   className={`flex cursor-pointer items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-xs font-extrabold transition-all sm:text-sm ${
@@ -199,10 +191,10 @@ export function IndonesiaMap({
                 >
                   <span
                     className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: region.color }}
+                    style={{ backgroundColor: region.warna || '#FF6B2C' }}
                   />
-                  <span>{region.shortName}</span>
-                  {isVisited && (
+                  <span>{region.namaPendek || region.nama}</span>
+                  {isCompleted && (
                     <CheckCircle2
                       className={`h-3.5 w-3.5 ${
                         isSelected ? 'text-[#73E2A7]' : 'text-[#2FC27A]'

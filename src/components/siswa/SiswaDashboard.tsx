@@ -11,13 +11,11 @@ import {
 import { motion } from 'motion/react';
 import {
   api,
+  type ApiBadge,
   type ApiProgresSiswa,
   type SiswaUser,
 } from '../../services/api';
-import {
-  ADVENTURE_BADGES,
-  loadExploreProgress,
-} from '../../data/exploreData';
+import { loadExploreProgress } from '../../lib/storage';
 import pandoImg from '../../assets/pando.png';
 
 interface SiswaDashboardProps {
@@ -34,16 +32,22 @@ export function SiswaDashboard({
   const [serverProgres, setServerProgres] = useState<ApiProgresSiswa | null>(
     null
   );
+  const [badgeMaster, setBadgeMaster] = useState<ApiBadge[]>([]);
   const [loading, setLoading] = useState(true);
   const [offlineNote, setOfflineNote] = useState(false);
 
   useEffect(() => {
     let active = true;
-    api
-      .getProgresSiswa()
-      .then((res) => {
+    Promise.all([
+      api.getProgresSiswa(),
+      api.getKawasan().catch(() => null),
+    ])
+      .then(([prog, kw]) => {
         if (!active) return;
-        setServerProgres(res);
+        setServerProgres(prog);
+        if (kw?.badge) {
+          setBadgeMaster(kw.badge);
+        }
         setOfflineNote(false);
       })
       .catch(() => {
@@ -66,8 +70,9 @@ export function SiswaDashboard({
   const jumlahMateri =
     serverProgres?.jumlahMateriDibaca ?? local.studiedMaterials.length;
   const serverBadgeCodes = serverProgres?.badge.map((b) => b.kode) ?? [];
-  const activeBadges =
-    serverBadgeCodes.length > 0 ? serverBadgeCodes : local.unlockedBadges;
+  const activeBadges = serverProgres ? serverBadgeCodes : local.unlockedBadges;
+  const displayedBadges =
+    badgeMaster.length > 0 ? badgeMaster : serverProgres?.badge ?? [];
 
   return (
     <section className="bg-cream-canvas flex-1 py-8 sm:py-12">
@@ -87,7 +92,6 @@ export function SiswaDashboard({
           </span>
         </div>
 
-        {/* Hero Greeting Card */}
         <div className="clay-card rounded-[34px] border-4 border-white bg-gradient-to-br from-[#FFF9E6] via-[#FAF6ED] to-[#E6F6FF] p-6 sm:p-9">
           <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
             <div className="text-center md:text-left">
@@ -130,7 +134,6 @@ export function SiswaDashboard({
           </div>
         )}
 
-        {/* Stats Row */}
         {loading ? (
           <div className="mt-8 flex items-center justify-center gap-2 py-10 text-sm font-bold text-[#62584D]">
             <Loader2 className="h-5 w-5 animate-spin text-[#FF6B2C]" />
@@ -178,7 +181,6 @@ export function SiswaDashboard({
               </div>
             </div>
 
-            {/* Badges */}
             <div className="clay-card mt-6 rounded-[30px] border-4 border-white bg-[#FFFEFA] p-6">
               <div className="flex items-center gap-2">
                 <Award className="h-5 w-5 text-[#FF6B2C]" />
@@ -187,37 +189,45 @@ export function SiswaDashboard({
                 </h2>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                {ADVENTURE_BADGES.map((b) => {
-                  const unlocked = activeBadges.includes(b.id);
-                  return (
-                    <div
-                      key={b.id}
-                      className={`rounded-2xl border-2 p-4 ${
-                        unlocked
-                          ? 'border-[#FFE047] bg-[#FFFDF4]'
-                          : 'border-[#EFE6D5] bg-[#FAF6ED]/60 opacity-60'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                            unlocked ? b.color : 'bg-[#E3DAC8] text-[#7A7065]'
-                          }`}
-                        >
-                          <Star className="h-4 w-4" />
-                        </span>
-                        <p className="font-display text-base font-bold text-[#24201C]">
-                          {b.title}
+              {displayedBadges.length === 0 ? (
+                <p className="mt-4 text-sm font-semibold text-[#62584D]">
+                  Belum ada lencana terbuka. Ayo jelajahi kawasan Nusantara!
+                </p>
+              ) : (
+                <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {displayedBadges.map((b) => {
+                    const unlocked = activeBadges.includes(b.kode);
+                    return (
+                      <div
+                        key={b.kode}
+                        className={`rounded-2xl border-2 p-4 ${
+                          unlocked
+                            ? 'border-[#FFE047] bg-[#FFFDF4]'
+                            : 'border-[#EFE6D5] bg-[#FAF6ED]/60 opacity-60'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`flex h-9 w-9 items-center justify-center rounded-xl ${
+                              unlocked
+                                ? b.warna || 'bg-[#FFE047] text-[#7A5000]'
+                                : 'bg-[#E3DAC8] text-[#7A7065]'
+                            }`}
+                          >
+                            <Star className="h-4 w-4" />
+                          </span>
+                          <p className="font-display text-base font-bold text-[#24201C]">
+                            {b.nama}
+                          </p>
+                        </div>
+                        <p className="mt-2 text-xs font-semibold text-[#62584D]">
+                          {b.deskripsi}
                         </p>
                       </div>
-                      <p className="mt-2 text-xs font-semibold text-[#62584D]">
-                        {b.description}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </>
         )}

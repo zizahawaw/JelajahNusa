@@ -8,7 +8,17 @@ export type JenisPermainan =
   | 'COCOKKAN_MAKANAN'
   | 'TEMUKAN_PULAU'
   | 'TEBAK_PAKAIAN_ADAT'
-  | 'KUIS_NUSANTARA';
+  | 'KUIS_NUSANTARA'
+  | 'TANTANGAN_KAWASAN'
+  | 'LATIHAN_BELAJAR'
+  | 'KUIS_PANDO';
+
+export type ExploreTabKey =
+  | 'daerah'
+  | 'budaya'
+  | 'kuliner'
+  | 'alam'
+  | 'masyarakat';
 
 export interface SiswaUser {
   id: number;
@@ -31,12 +41,49 @@ export interface StaffUser {
 
 export type AuthUser = SiswaUser | StaffUser;
 
+export interface ApiKawasanBudaya {
+  rumahAdat: string;
+  pakaianAdat: string;
+  tarian: string;
+  alatMusik: string;
+}
+
+export interface ApiKawasanKulinerItem {
+  nama: string;
+  asal: string;
+  deskripsi: string;
+}
+
+export interface ApiKawasanAlamItem {
+  nama: string;
+  jenis: string;
+  deskripsi: string;
+}
+
+export interface ApiKawasanMasyarakat {
+  pekerjaan: string[];
+  kebiasaan: string;
+}
+
 export interface ApiKawasan {
   id: number;
   nama: string;
+  namaPendek: string | null;
   slug: string;
   deskripsi: string;
   jumlahProvinsi: number;
+  warna: string | null;
+  warnaHover: string | null;
+  warnaSisi: string | null;
+  badgeBg: string | null;
+  lokasiPeta: string | null;
+  keunikan: string | null;
+  provinsi: string[];
+  budayaDetail: ApiKawasanBudaya | null;
+  kulinerDetail: ApiKawasanKulinerItem[] | null;
+  alamDetail: ApiKawasanAlamItem[] | null;
+  masyarakatDetail: ApiKawasanMasyarakat | null;
+  gambarTab: Partial<Record<ExploreTabKey, string>> | null;
   urutan: number;
   jumlahMateri?: number;
 }
@@ -45,6 +92,8 @@ export interface ApiKategori {
   id: number;
   nama: string;
   slug: string;
+  deskripsi: string | null;
+  tabKey: ExploreTabKey | null;
   urutan: number;
 }
 
@@ -58,6 +107,7 @@ export interface ApiMateri {
     id: number;
     nama: string;
     slug: string;
+    tabKey?: ExploreTabKey | null;
   };
 }
 
@@ -66,19 +116,23 @@ export interface ApiPermainan {
   judul: string;
   jenis: JenisPermainan;
   kawasan: { id: number; nama: string; slug: string } | null;
-  jumlahSoal: number;
+  jumlahSoal?: number;
 }
 
 export interface ApiSoalOpsi {
   id: number;
   teks: string;
+  petunjuk: string | null;
   kawasanId: number | null;
+  kawasanSlug: string | null;
 }
 
 export interface ApiSoal {
   id: number;
   pertanyaan: string;
   gambarUrl: string | null;
+  petunjuk: string | null;
+  tipeSoal: string | null;
   urutan: number;
   opsi: ApiSoalOpsi[];
 }
@@ -89,23 +143,94 @@ export interface ApiBadge {
   nama: string;
   deskripsi: string;
   syarat: string;
+  syaratKawasan: number;
+  syaratTantangan: number;
+  warna: string | null;
   ikonUrl: string | null;
+  urutan: number;
+  diperolehPada?: string;
 }
 
 export interface ApiProgresSiswa {
   totalPoin: number;
   badge: ApiBadge[];
-  kunjunganKawasan: { kawasanId: number }[];
+  kunjunganKawasan: {
+    id: number;
+    nama: string;
+    slug: string;
+    urutan: number;
+    pertamaDikunjungi: string;
+  }[];
   jumlahKunjungan: number;
   totalKawasan: number;
-  materiDibaca: { materiId: number }[];
+  materiDibaca: {
+    id: number;
+    judul: string;
+    dibacaPada: string;
+    kawasan: { id: number; nama: string; slug: string };
+    kategori: { id: number; nama: string; slug: string };
+  }[];
   jumlahMateriDibaca: number;
   riwayatPercobaan: {
     id: number;
-    permainanId: number;
     skor: number;
+    mulaiPada: string;
     selesaiPada: string | null;
+    permainan: {
+      id: number;
+      judul: string;
+      jenis: JenisPermainan;
+      kawasan?: { id: number; slug: string } | null;
+    };
   }[];
+  tantanganKawasanSelesai?: string[];
+}
+
+export interface ApiSimbolPeta {
+  id: number;
+  kode: string;
+  name: string;
+  category: string;
+  color: string;
+  meaning: string;
+  example: string;
+  mapMarker: { left: string; top: string; label: string } | null;
+  urutan: number;
+}
+
+export interface ApiArahKompas {
+  id: number;
+  kode: string;
+  short: string;
+  name: string;
+  angle: number;
+  tip: string;
+  urutan: number;
+}
+
+export interface ApiKeberagamanItem {
+  id: number;
+  kode: string;
+  badge: string;
+  title: string;
+  description: string;
+  image: string | null;
+  alt: string;
+  examples: string[];
+  pillBg: string;
+  badgeBg: string;
+  urutan: number;
+}
+
+export interface ApiBelajarResponse {
+  simbolPeta: ApiSimbolPeta[];
+  arahKompas: ApiArahKompas[];
+  keberagaman: ApiKeberagamanItem[];
+  kuis: {
+    permainanId: number;
+    judul: string;
+    jumlahSoal: number;
+  } | null;
 }
 
 export interface ApiGuruKelas {
@@ -198,12 +323,16 @@ export const api = {
 
   getMe: () => request<{ user: AuthUser }>('/auth/me'),
 
-  // Kawasan & Materi (Publik)
+  // Belajar (Publik)
+  getBelajar: () => request<ApiBelajarResponse>('/belajar'),
+
+  // Kawasan, Kategori, Badge & Materi (Publik)
   getKawasan: () =>
     request<{
       totalProvinsi: number;
       kawasan: ApiKawasan[];
       kategori: ApiKategori[];
+      badge: ApiBadge[];
     }>('/kawasan'),
 
   getKawasanMateri: (slug: string, kategori?: string) => {

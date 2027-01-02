@@ -8,11 +8,12 @@ import {
   Trophy,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import type { ExploreTab, RegionData } from '../../data/exploreData';
+import type { ExploreTab } from '../../lib/storage';
+import type { ApiKawasan } from '../../services/api';
 import pandoImg from '../../assets/pando.png';
 
 interface RegionDetailProps {
-  region: RegionData;
+  region: ApiKawasan;
   activeTab: ExploreTab;
   onChangeTab: (tab: ExploreTab) => void;
   onBackToMap: () => void;
@@ -43,19 +44,25 @@ function RealPhotoCard({
   alt,
   caption,
 }: {
-  src: string;
+  src: string | null | undefined;
   alt: string;
   caption: string;
 }) {
   return (
     <div className="overflow-hidden rounded-[24px] border-3 border-white bg-white shadow-md">
       <div className="aspect-[16/10] w-full overflow-hidden bg-[#F2E9D8]">
-        <img
-          src={src}
-          alt={alt}
-          loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-        />
+        {src ? (
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-[#7A7065]">
+            Gambar belum tersedia
+          </div>
+        )}
       </div>
       <div className="px-4 py-2.5 text-xs font-extrabold text-[#463F37]">
         {caption}
@@ -72,8 +79,8 @@ export function RegionDetail({
   onStartChallenge,
   challengeCompleted,
 }: RegionDetailProps) {
-  const photoPath = (tab: ExploreTab) =>
-    `/images/pengetahuan/${region.id}_${tab}.jpg`;
+  const shortName = region.namaPendek || region.nama;
+  const photoPath = (tab: ExploreTab) => region.gambarTab?.[tab] ?? null;
 
   return (
     <section id="detail-wilayah" className="py-6 sm:py-10">
@@ -84,7 +91,6 @@ export function RegionDetail({
           transition={{ duration: 0.35 }}
           className="clay-card overflow-hidden rounded-[36px] border-4 border-white bg-[#FFFEFA] p-5 sm:p-8"
         >
-          {/* Top Navigation Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
             <button
               type="button"
@@ -109,20 +115,21 @@ export function RegionDetail({
             </motion.button>
           </div>
 
-          {/* Cheerful Header */}
           <div className="relative overflow-hidden rounded-[28px] border-3 border-white bg-gradient-to-br from-[#FFF8E3] via-[#FAF6ED] to-[#E6F6FF] p-5 shadow-inner sm:p-7">
             <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
               <div className="md:col-span-8">
                 <span
-                  className={`inline-block rounded-full px-3.5 py-1 text-xs font-extrabold shadow-xs ${region.badgeBg}`}
+                  className={`inline-block rounded-full px-3.5 py-1 text-xs font-extrabold shadow-xs ${
+                    region.badgeBg || 'bg-[#FFF0E6] text-[#B84C10]'
+                  }`}
                 >
-                  {region.locationOnMap}
+                  {region.lokasiPeta || `${region.jumlahProvinsi} provinsi`}
                 </span>
                 <h3 className="font-display mt-2.5 text-3xl font-bold text-[#24201C] sm:text-4xl">
-                  {region.name}
+                  {region.nama}
                 </h3>
                 <p className="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-[#5C5349] sm:text-base">
-                  {region.summary}
+                  {region.deskripsi}
                 </p>
               </div>
 
@@ -139,14 +146,13 @@ export function RegionDetail({
                   />
                   <div className="text-left text-xs font-extrabold leading-snug text-[#463F37]">
                     <span className="text-[#FF6B2C]">Pando:</span> “Lihat gambar asli
-                    dan pelajari keunikan {region.shortName}!”
+                    dan pelajari keunikan {shortName}!”
                   </div>
                 </motion.div>
               </div>
             </div>
           </div>
 
-          {/* Colorful Clay Category Tabs */}
           <div
             role="tablist"
             aria-label="Kategori Materi Wilayah"
@@ -177,10 +183,9 @@ export function RegionDetail({
             })}
           </div>
 
-          {/* Real Photo + Knowledge Cards */}
           <AnimatePresence mode="wait">
             <motion.div
-              key={`${region.id}-${activeTab}`}
+              key={`${region.slug}-${activeTab}`}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
@@ -192,17 +197,17 @@ export function RegionDetail({
                   <div className="lg:col-span-5">
                     <RealPhotoCard
                       src={photoPath('daerah')}
-                      alt={`Kenali ${region.name}`}
-                      caption={`Pesona ${region.name}`}
+                      alt={`Kenali ${region.nama}`}
+                      caption={`Pesona ${region.nama}`}
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 lg:col-span-7">
                     <div className="clay-card rounded-[26px] border-3 border-[#CBE6FA] bg-[#F4FAFF] p-5">
                       <h4 className="font-display text-xl font-bold text-[#24201C]">
-                        Provinsi di {region.shortName}
+                        Provinsi di {shortName}
                       </h4>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {region.provinces.map((prov) => (
+                        {region.provinsi.map((prov) => (
                           <span
                             key={prov}
                             className="rounded-full border border-[#BDE2FA] bg-white px-3.5 py-1.5 text-xs font-extrabold text-[#1E4E6E]"
@@ -213,25 +218,27 @@ export function RegionDetail({
                       </div>
                     </div>
 
-                    <div className="clay-card rounded-[26px] border-3 border-[#F5E0A3] bg-[#FFFBEB] p-5">
-                      <h4 className="font-display text-xl font-bold text-[#24201C]">
-                        Keunikan Nusantara
-                      </h4>
-                      <p className="mt-2 text-sm font-semibold leading-relaxed text-[#5C5349] sm:text-base">
-                        {region.keunikan}
-                      </p>
-                    </div>
+                    {region.keunikan && (
+                      <div className="clay-card rounded-[26px] border-3 border-[#F5E0A3] bg-[#FFFBEB] p-5">
+                        <h4 className="font-display text-xl font-bold text-[#24201C]">
+                          Keunikan Nusantara
+                        </h4>
+                        <p className="mt-2 text-sm font-semibold leading-relaxed text-[#5C5349] sm:text-base">
+                          {region.keunikan}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
 
-              {activeTab === 'budaya' && (
+              {activeTab === 'budaya' && region.budayaDetail && (
                 <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                   <div className="lg:col-span-5">
                     <RealPhotoCard
                       src={photoPath('budaya')}
-                      alt={`Budaya ${region.name}`}
-                      caption={`Budaya Khas ${region.shortName}`}
+                      alt={`Budaya ${region.nama}`}
+                      caption={`Budaya Khas ${shortName}`}
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
@@ -240,7 +247,7 @@ export function RegionDetail({
                         Rumah Adat
                       </h4>
                       <p className="mt-1.5 text-sm font-semibold text-[#5C5349]">
-                        {region.budaya.rumahAdat}
+                        {region.budayaDetail.rumahAdat}
                       </p>
                     </div>
                     <div className="clay-card rounded-[24px] border-3 border-[#E6DCFA] bg-[#FAF6FF] p-5">
@@ -248,7 +255,7 @@ export function RegionDetail({
                         Pakaian Adat
                       </h4>
                       <p className="mt-1.5 text-sm font-semibold text-[#5C5349]">
-                        {region.budaya.pakaianAdat}
+                        {region.budayaDetail.pakaianAdat}
                       </p>
                     </div>
                     <div className="clay-card rounded-[24px] border-3 border-[#F7D2E2] bg-[#FFF6FA] p-5">
@@ -256,7 +263,7 @@ export function RegionDetail({
                         Tarian Tradisional
                       </h4>
                       <p className="mt-1.5 text-sm font-semibold text-[#5C5349]">
-                        {region.budaya.tarian}
+                        {region.budayaDetail.tarian}
                       </p>
                     </div>
                     <div className="clay-card rounded-[24px] border-3 border-[#F3E4BC] bg-[#FFFDF4] p-5">
@@ -264,7 +271,7 @@ export function RegionDetail({
                         Alat Musik
                       </h4>
                       <p className="mt-1.5 text-sm font-semibold text-[#5C5349]">
-                        {region.budaya.alatMusik}
+                        {region.budayaDetail.alatMusik}
                       </p>
                     </div>
                   </div>
@@ -276,12 +283,12 @@ export function RegionDetail({
                   <div className="lg:col-span-5">
                     <RealPhotoCard
                       src={photoPath('kuliner')}
-                      alt={`Kuliner ${region.name}`}
-                      caption={`Kuliner Lezat ${region.shortName}`}
+                      alt={`Kuliner ${region.nama}`}
+                      caption={`Kuliner Lezat ${shortName}`}
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
-                    {region.kuliner.map((food) => (
+                    {(region.kulinerDetail || []).map((food) => (
                       <div
                         key={food.nama}
                         className="clay-card rounded-[24px] border-3 border-[#C9EED8] bg-[#F6FFF9] p-5"
@@ -306,12 +313,12 @@ export function RegionDetail({
                   <div className="lg:col-span-5">
                     <RealPhotoCard
                       src={photoPath('alam')}
-                      alt={`Alam ${region.name}`}
-                      caption={`Keindahan Alam ${region.shortName}`}
+                      alt={`Alam ${region.nama}`}
+                      caption={`Keindahan Alam ${shortName}`}
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
-                    {region.alam.map((item) => (
+                    {(region.alamDetail || []).map((item) => (
                       <div
                         key={item.nama}
                         className="clay-card rounded-[24px] border-3 border-[#CBE6FA] bg-[#F4FAFF] p-5"
@@ -331,13 +338,13 @@ export function RegionDetail({
                 </div>
               )}
 
-              {activeTab === 'masyarakat' && (
+              {activeTab === 'masyarakat' && region.masyarakatDetail && (
                 <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
                   <div className="lg:col-span-5">
                     <RealPhotoCard
                       src={photoPath('masyarakat')}
-                      alt={`Kehidupan masyarakat ${region.name}`}
-                      caption={`Aktivitas Masyarakat ${region.shortName}`}
+                      alt={`Kehidupan masyarakat ${region.nama}`}
+                      caption={`Aktivitas Masyarakat ${shortName}`}
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 lg:col-span-7">
@@ -346,7 +353,7 @@ export function RegionDetail({
                         Pekerjaan Masyarakat
                       </h4>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {region.masyarakat.pekerjaan.map((job) => (
+                        {region.masyarakatDetail.pekerjaan.map((job) => (
                           <span
                             key={job}
                             className="rounded-full border border-[#DFD0FA] bg-white px-3.5 py-1 text-xs font-extrabold text-[#4F4563]"
@@ -362,7 +369,7 @@ export function RegionDetail({
                         Kegiatan Sehari-hari
                       </h4>
                       <p className="mt-2 text-sm font-semibold leading-relaxed text-[#5C5349] sm:text-base">
-                        {region.masyarakat.kebiasaan}
+                        {region.masyarakatDetail.kebiasaan}
                       </p>
                     </div>
                   </div>

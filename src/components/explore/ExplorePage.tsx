@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
+import { AlertCircle, Loader2, RefreshCw } from 'lucide-react';
 import {
-  ADVENTURE_BADGES,
-  REGIONS_DATA,
   computeUnlockedBadges,
+  DEFAULT_PROGRESS,
   loadExploreProgress,
   saveExploreProgress,
   type ExploreProgress,
   type ExploreTab,
-  type RegionData,
-} from '../../data/exploreData';
-import { api, type ApiKawasan, type AuthUser } from '../../services/api';
+} from '../../lib/storage';
+import {
+  api,
+  type ApiBadge,
+  type ApiKategori,
+  type ApiKawasan,
+  type AuthUser,
+} from '../../services/api';
 import { ExploreHero } from './ExploreHero';
 import { IndonesiaMap } from './IndonesiaMap';
 import { ExploreCategories } from './ExploreCategories';
@@ -22,120 +27,137 @@ interface ExplorePageProps {
   user?: AuthUser | null;
 }
 
-function normalizeSlug(slug: string): string {
-  const s = slug.toLowerCase();
-  if (s.includes('bali') || s.includes('nusa')) return 'balinusra';
-  return s;
-}
-
 export function ExplorePage({ onBackHome, user }: ExplorePageProps) {
   const [progress, setProgress] = useState<ExploreProgress>(() =>
-    loadExploreProgress()
+    user?.peran === 'SISWA' ? DEFAULT_PROGRESS : loadExploreProgress()
   );
   const [kawasanList, setKawasanList] = useState<ApiKawasan[]>([]);
-  const [selectedRegion, setSelectedRegion] = useState<RegionData | null>(null);
+  const [kategoriList, setKategoriList] = useState<ApiKategori[]>([]);
+  const [badgeList, setBadgeList] = useState<ApiBadge[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [selectedRegion, setSelectedRegion] = useState<ApiKawasan | null>(null);
   const [activeTab, setActiveTab] = useState<ExploreTab>('daerah');
-  const [challengeRegion, setChallengeRegion] = useState<RegionData | null>(null);
+  const [challengeRegion, setChallengeRegion] = useState<ApiKawasan | null>(null);
   const [recentBadgeTitle, setRecentBadgeTitle] = useState<string | null>(null);
 
-  // Load kawasan list & student progress from backend when available
-  useEffect(() => {
-    let active = true;
+  const loadData = async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.getKawasan();
+      setKawasanList(res.kawasan);
+      setKategoriList(res.kategori);
+      setBadgeList(res.badge);
 
-    api
-      .getKawasan()
-      .then((res) => {
-        if (!active) return;
-        setKawasanList(res.kawasan);
-      })
-      .catch(() => {
-        // Gracefully use local data when backend is offline
-      });
-
-    if (user?.peran === 'SISWA') {
-      api
-        .getProgresSiswa()
-        .then((srv) => {
-          if (!active) return;
-          setProgress((prev) => {
-            const visited = Array.from(
-              new Set([
-                ...prev.visitedRegions,
-                ...srv.kunjunganKawasan.map((k) => {
-                  const found = kawasanList.find((kw) => kw.id === k.kawasanId);
-                  return found ? normalizeSlug(found.slug) : String(k.kawasanId);
-                }),
-              ])
-            );
-            const next: ExploreProgress = {
-              ...prev,
-              visitedRegions: visited,
-              xp: Math.max(prev.xp, srv.totalPoin),
-            };
-            next.unlockedBadges = computeUnlockedBadges(next);
-            saveExploreProgress(next);
-            return next;
+      if (user?.peran === 'SISWA') {
+        const srv = await api.getProgresSiswa().catch(() => null);
+        if (srv) {
+          const completed = srv.tantanganKawasanSelesai ?? [];
+          setProgress({
+            visitedRegions: srv.kunjunganKawasan.map((k) => k.slug),
+            completedChallenges: completed,
+            studiedMaterials: srv.materiDibaca.map((m) => String(m.id)),
+            perfectQuizCount: srv.riwayatPercobaan.filter(
+              (p) => Boolean(p.selesaiPada) && p.skor === 100
+            ).length,
+            xp: srv.totalPoin,
+            stars: completed.length,
+            unlockedBadges: srv.badge.map((b) => b.kode),
           });
-        })
-        .catch(() => {
-          // Ignore if offline
-        });
+        } else {
+          setProgress(DEFAULT_PROGRESS);
+        }
+      } else {
+        setProgress(loadExploreProgress());
+      }
+    } catch {
+      setErrorMsg(
+        'Gagal memuat data kawasan dari server backend. Pastikan server berjalan di http://localhost:3000.'
+      );
+    } finally {
+      setLoading(false);
     }
+  };
 
-    return () => {
-      active = false;
-    };
+  useEffect(() => {
+    void loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  const updateProgressWithBadges = (next: ExploreProgress) => {
-    const newBadgeIds = computeUnlockedBadges(next);
-    const newlyUnlocked = newBadgeIds.find(
-      (id) => !next.unlockedBadges.includes(id)
+  const updateProgressWithBadges = (next: ExploreProgress, extraBadges: ApiBadge[] = []) => {
+    const isSiswa = user?.peran === 'SISWA';
+    const computedIds = isSiswa ? next.unlockedBadges : computeUnlockedBadges(next, badgeList);
+    const mergedIds = Array.from(
+      new Set([...computedIds, ...extraBadges.map((b) => b.kode)])
+    );
+    const newlyUnlocked = mergedIds.find(
+      (id) => !progress.unlockedBadges.includes(id)
     );
     const finalProgress: ExploreProgress = {
       ...next,
-      unlockedBadges: newBadgeIds,
+      unlockedBadges: mergedIds,
     };
     setProgress(finalProgress);
-    saveExploreProgress(finalProgress);
+    if (!isSiswa) {
+      saveExploreProgress(finalProgress);
+    }
 
     if (newlyUnlocked) {
-      const badgeObj = ADVENTURE_BADGES.find((b) => b.id === newlyUnlocked);
+      const badgeObj =
+        extraBadges.find((b) => b.kode === newlyUnlocked) ??
+        badgeList.find((b) => b.kode === newlyUnlocked);
       if (badgeObj) {
-        setRecentBadgeTitle(badgeObj.title);
+        setRecentBadgeTitle(badgeObj.nama);
       }
     }
   };
 
-  const handleSelectRegion = (region: RegionData, tab: ExploreTab = 'daerah') => {
+  const handleSelectRegion = (region: ApiKawasan, tab: ExploreTab = 'daerah') => {
     setSelectedRegion(region);
     setActiveTab(tab);
 
-    const alreadyVisited = progress.visitedRegions.includes(region.id);
-    const materialKey = `${region.id}_${tab}`;
-    const alreadyStudied = progress.studiedMaterials.includes(materialKey);
-
-    if (!alreadyVisited || !alreadyStudied) {
-      updateProgressWithBadges({
-        ...progress,
-        visitedRegions: alreadyVisited
-          ? progress.visitedRegions
-          : [...progress.visitedRegions, region.id],
-        studiedMaterials: alreadyStudied
-          ? progress.studiedMaterials
-          : [...progress.studiedMaterials, materialKey],
-        xp: progress.xp + (alreadyVisited ? 0 : 5),
-      });
-    }
-
-    // Sync visit to backend if logged in as SISWA
     if (user?.peran === 'SISWA') {
-      const matched = kawasanList.find(
-        (k) => normalizeSlug(k.slug) === region.id
-      );
-      if (matched) {
-        api.catatKunjunganKawasan(matched.id).catch(() => {});
+      api
+        .catatKunjunganKawasan(region.id)
+        .then((res) => {
+          setProgress((prev) => {
+            const nextVisited = prev.visitedRegions.includes(region.slug)
+              ? prev.visitedRegions
+              : [...prev.visitedRegions, region.slug];
+            const extraCodes = res.badgeBaru.map((b) => b.kode);
+            const nextBadges = Array.from(
+              new Set([...prev.unlockedBadges, ...extraCodes])
+            );
+            if (res.badgeBaru.length > 0) {
+              setRecentBadgeTitle(res.badgeBaru[0].nama);
+            }
+            return {
+              ...prev,
+              visitedRegions: nextVisited,
+              xp: prev.xp + (res.poinDiperoleh ?? 0),
+              unlockedBadges: nextBadges,
+            };
+          });
+        })
+        .catch(() => {});
+    } else {
+      const alreadyVisited = progress.visitedRegions.includes(region.slug);
+      const materialKey = `${region.slug}_${tab}`;
+      const alreadyStudied = progress.studiedMaterials.includes(materialKey);
+
+      if (!alreadyVisited || !alreadyStudied) {
+        updateProgressWithBadges({
+          ...progress,
+          visitedRegions: alreadyVisited
+            ? progress.visitedRegions
+            : [...progress.visitedRegions, region.slug],
+          studiedMaterials: alreadyStudied
+            ? progress.studiedMaterials
+            : [...progress.studiedMaterials, materialKey],
+          xp: progress.xp + (alreadyVisited ? 0 : 5),
+        });
       }
     }
 
@@ -147,28 +169,36 @@ export function ExplorePage({ onBackHome, user }: ExplorePageProps) {
   };
 
   const handleSelectCategory = (tab: ExploreTab) => {
-    const targetRegion = selectedRegion ?? REGIONS_DATA[1];
+    if (kawasanList.length === 0) return;
+    const targetRegion = selectedRegion ?? kawasanList[1] ?? kawasanList[0];
     handleSelectRegion(targetRegion, tab);
   };
 
   const handleCompleteChallenge = (
-    regionId: string,
+    regionSlug: string,
     earnedStars: number,
     earnedXp: number,
-    isPerfect: boolean
+    isPerfect: boolean,
+    badgeBaru: ApiBadge[] = []
   ) => {
-    const alreadyDone = progress.completedChallenges.includes(regionId);
+    const alreadyDone = progress.completedChallenges.includes(regionSlug);
     const nextCompleted = alreadyDone
       ? progress.completedChallenges
-      : [...progress.completedChallenges, regionId];
+      : [...progress.completedChallenges, regionSlug];
 
-    updateProgressWithBadges({
-      ...progress,
-      completedChallenges: nextCompleted,
-      perfectQuizCount: progress.perfectQuizCount + (isPerfect ? 1 : 0),
-      stars: progress.stars + earnedStars,
-      xp: progress.xp + (alreadyDone ? 0 : earnedXp),
-    });
+    updateProgressWithBadges(
+      {
+        ...progress,
+        completedChallenges: nextCompleted,
+        perfectQuizCount: progress.perfectQuizCount + (isPerfect ? 1 : 0),
+        stars: progress.stars + earnedStars,
+        xp:
+          user?.peran === 'SISWA'
+            ? Math.max(progress.xp, progress.xp + earnedXp)
+            : progress.xp + (alreadyDone ? 0 : earnedXp),
+      },
+      badgeBaru
+    );
   };
 
   const scrollToMap = () => {
@@ -181,39 +211,69 @@ export function ExplorePage({ onBackHome, user }: ExplorePageProps) {
     <div className="bg-cream-canvas flex-1">
       <ExploreHero onStartExploring={scrollToMap} onBackHome={onBackHome} />
 
-      <ProgressReward
-        progress={progress}
-        recentBadgeTitle={recentBadgeTitle}
-        onDismissNotification={() => setRecentBadgeTitle(null)}
-      />
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-20 text-sm font-bold text-[#62584D]">
+          <Loader2 className="h-5 w-5 animate-spin text-[#FF6B2C]" />
+          <span>Memuat peta & data kawasan dari server...</span>
+        </div>
+      ) : errorMsg ? (
+        <div className="mx-auto max-w-2xl px-5 py-14 text-center">
+          <div className="rounded-[28px] border-3 border-[#F7C2B2] bg-[#FFF0EC] p-6">
+            <AlertCircle className="mx-auto h-9 w-9 text-[#C84B0E]" />
+            <p className="mt-3 text-sm font-bold text-[#A83219]">{errorMsg}</p>
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF6B2C] px-5 py-2.5 text-xs font-extrabold text-white"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Coba Lagi</span>
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <ProgressReward
+            progress={progress}
+            badges={badgeList}
+            totalRegions={kawasanList.length || 7}
+            recentBadgeTitle={recentBadgeTitle}
+            onDismissNotification={() => setRecentBadgeTitle(null)}
+          />
 
-      <IndonesiaMap
-        regions={REGIONS_DATA}
-        selectedRegionId={selectedRegion?.id ?? null}
-        visitedRegions={progress.visitedRegions}
-        onSelectRegion={(region) => handleSelectRegion(region, 'daerah')}
-      />
+          <IndonesiaMap
+            regions={kawasanList}
+            selectedRegionSlug={selectedRegion?.slug ?? null}
+            completedRegions={progress.completedChallenges}
+            onSelectRegion={(region) => handleSelectRegion(region, 'daerah')}
+          />
 
-      {selectedRegion && (
-        <RegionDetail
-          region={selectedRegion}
-          activeTab={activeTab}
-          onChangeTab={setActiveTab}
-          onBackToMap={() => {
-            setSelectedRegion(null);
-            scrollToMap();
-          }}
-          onStartChallenge={() => setChallengeRegion(selectedRegion)}
-          challengeCompleted={progress.completedChallenges.includes(
-            selectedRegion.id
+          {selectedRegion && (
+            <RegionDetail
+              region={selectedRegion}
+              activeTab={activeTab}
+              onChangeTab={setActiveTab}
+              onBackToMap={() => {
+                setSelectedRegion(null);
+                scrollToMap();
+              }}
+              onStartChallenge={() => setChallengeRegion(selectedRegion)}
+              challengeCompleted={progress.completedChallenges.includes(
+                selectedRegion.slug
+              )}
+            />
           )}
-        />
-      )}
 
-      <ExploreCategories onSelectCategory={handleSelectCategory} />
+          <ExploreCategories
+            categories={kategoriList}
+            onSelectCategory={handleSelectCategory}
+          />
+        </>
+      )}
 
       <MiniChallenge
         region={challengeRegion}
+        user={user}
         onClose={() => setChallengeRegion(null)}
         onCompleteChallenge={handleCompleteChallenge}
       />

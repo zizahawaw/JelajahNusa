@@ -1,28 +1,27 @@
 import { Award, Check, Compass, Flag, Lock, Star, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import {
-  ADVENTURE_BADGES,
-  REGIONS_DATA,
-  type ExploreProgress,
-} from '../../data/exploreData';
+import type { ExploreProgress } from '../../lib/storage';
+import type { ApiBadge } from '../../services/api';
 import pandoImg from '../../assets/pando.png';
 
 interface ProgressRewardProps {
   progress: ExploreProgress;
+  badges: ApiBadge[];
+  totalRegions: number;
   recentBadgeTitle: string | null;
   onDismissNotification: () => void;
 }
 
 export function ProgressReward({
   progress,
+  badges,
+  totalRegions,
   recentBadgeTitle,
   onDismissNotification,
 }: ProgressRewardProps) {
-  const totalRegions = REGIONS_DATA.length;
-  const exploredCount = progress.visitedRegions.length;
-  const percent = Math.round((exploredCount / totalRegions) * 100);
+  const completedCount = progress.completedChallenges.length;
+  const percent = totalRegions > 0 ? Math.round((completedCount / totalRegions) * 100) : 0;
 
-  // Staircase offsets (bottom-left -> top-right) on desktop
   const stepPositions = [
     'md:translate-y-20 md:ml-0',
     'md:translate-y-8 md:ml-10',
@@ -33,7 +32,6 @@ export function ProgressReward({
   return (
     <section className="py-8 sm:py-12">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        {/* Badge Unlock Toast */}
         <AnimatePresence>
           {recentBadgeTitle && (
             <motion.div
@@ -66,9 +64,7 @@ export function ProgressReward({
           )}
         </AnimatePresence>
 
-        {/* Clay Staircase Progress Card */}
         <div className="clay-card relative overflow-hidden rounded-[36px] border-4 border-white bg-gradient-to-b from-[#BCE6FF] via-[#DCF2FF] to-[#EAF8E6] p-6 sm:p-8 md:p-10">
-          {/* Decorative Clay Sun & Clouds */}
           <motion.div
             aria-hidden="true"
             animate={{ scale: [1, 1.06, 1] }}
@@ -85,7 +81,6 @@ export function ProgressReward({
             <div className="-mt-3.5 ml-4 h-7 w-12 rounded-full bg-white" />
           </motion.div>
 
-          {/* Soft Green Clay Hills at bottom */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-96 rounded-[50%] bg-[#8AD454] shadow-[inset_0_8px_14px_rgba(255,255,255,0.45)]"
@@ -96,17 +91,15 @@ export function ProgressReward({
           />
 
           <div className="relative z-10 grid grid-cols-1 items-center gap-8 md:grid-cols-12">
-            {/* Left Side: Title, Stats & Pando on the clay hill */}
             <div className="flex flex-col items-center text-center md:col-span-5 md:items-start md:text-left">
               <span className="inline-block rounded-full bg-white/90 px-3.5 py-1 text-xs font-extrabold text-[#6E3AD6] shadow-sm">
                 Progres Petualanganmu
               </span>
 
               <h2 className="font-display mt-3 text-2xl font-bold leading-tight text-[#1E3A54] sm:text-3xl">
-                {exploredCount} dari {totalRegions} Wilayah Telah Dijelajahi
+                {completedCount} dari {totalRegions} Wilayah Selesai
               </h2>
 
-              {/* Smooth rounded clay progress bar */}
               <div className="mt-4 h-4 w-full max-w-sm overflow-hidden rounded-full border-2 border-white bg-white/75 shadow-inner">
                 <motion.div
                   initial={{ width: 0 }}
@@ -116,7 +109,6 @@ export function ProgressReward({
                 />
               </div>
 
-              {/* Compact Clay Stats Pills */}
               <div className="mt-4 flex flex-wrap justify-center gap-2.5 md:justify-start">
                 <div className="flex items-center gap-2 rounded-2xl border-2 border-white bg-white/95 px-3.5 py-2 shadow-sm">
                   <Zap className="h-4 w-4 text-[#E59B00]" />
@@ -135,12 +127,11 @@ export function ProgressReward({
                 <div className="flex items-center gap-2 rounded-2xl border-2 border-white bg-white/95 px-3.5 py-2 shadow-sm">
                   <Compass className="h-4 w-4 text-[#22A866]" />
                   <span className="text-xs font-extrabold text-[#24201C]">
-                    {exploredCount}/{totalRegions} Wilayah
+                    {completedCount}/{totalRegions} Selesai
                   </span>
                 </div>
               </div>
 
-              {/* Pando standing on the green hill looking toward the steps */}
               <motion.div
                 animate={{ y: [0, -6, 0] }}
                 transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
@@ -154,9 +145,7 @@ export function ProgressReward({
               </motion.div>
             </div>
 
-            {/* Right Side: Clay Staircase Badges (Tangga dari bawah ke atas) */}
             <div className="relative flex flex-col-reverse gap-3.5 md:col-span-7 md:py-16">
-              {/* Curved dashed path behind steps on desktop */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 420 260"
@@ -173,13 +162,13 @@ export function ProgressReward({
                 />
               </svg>
 
-              {ADVENTURE_BADGES.map((badge, idx) => {
-                const unlocked = progress.unlockedBadges.includes(badge.id);
-                const isLast = idx === ADVENTURE_BADGES.length - 1;
+              {badges.map((badge, idx) => {
+                const unlocked = progress.unlockedBadges.includes(badge.kode);
+                const isLast = idx === badges.length - 1;
 
                 return (
                   <motion.div
-                    key={badge.id}
+                    key={badge.kode}
                     initial={{ opacity: 0, x: 24 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     viewport={{ once: true, amount: 0.2 }}
@@ -189,7 +178,6 @@ export function ProgressReward({
                       unlocked ? 'bg-white' : 'bg-white/85'
                     } ${stepPositions[idx] ?? ''}`}
                   >
-                    {/* Step Icon */}
                     <div
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-[inset_0_-3px_5px_rgba(0,0,0,0.15)] ${
                         unlocked
@@ -213,7 +201,7 @@ export function ProgressReward({
                     <div className="min-w-0 flex-1 text-left">
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-display truncate text-base font-bold text-[#24201C]">
-                          {badge.title}
+                          {badge.nama}
                         </p>
                         <span
                           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
@@ -226,7 +214,7 @@ export function ProgressReward({
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs font-semibold text-[#62584D]">
-                        {badge.description}
+                        {badge.deskripsi}
                       </p>
                     </div>
                   </motion.div>
